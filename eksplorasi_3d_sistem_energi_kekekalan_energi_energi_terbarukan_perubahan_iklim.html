@@ -1,0 +1,2960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eksplorasi 3D: Sistem Energi, Kekekalan Energi, Energi Terbarukan &amp; Perubahan Iklim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-main: #FAF6EE;
+      --bg-panel: #FFFDF8;
+      --bg-accent: #F3ECE0;
+      --bg-left: #F3F6EE;
+      --bg-right: #FCF8EF;
+      --border-soft: #DCD3C4;
+      --border-strong: #C5B9A5;
+      --text-primary: #2B241D;
+      --text-secondary: #544A3E;
+      --text-muted: #786C5D;
+
+      --mod1: #D96B43;
+      --mod1-soft: #FCEAE2;
+      --mod2: #2E6B9E;
+      --mod2-soft: #E1EFFA;
+      --mod3: #2B7A62;
+      --mod3-soft: #E0F4EC;
+
+      --accent: #D96B43;
+      --accent-soft: #FCEAE2;
+      --amber: #D99B26;
+      --coral: #D45044;
+      --emerald: #2B7A62;
+      --sapphire: #2E6B9E;
+
+      --shadow-sm: 0 2px 8px rgba(43, 36, 29, 0.07);
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #FAF6EE 0%, #EFF4EA 52%, #F8EFE4 100%);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================= BLOK ATAS ================= */
+    .app-header {
+      background: linear-gradient(90deg, #EFE7D8 0%, #E5EFE2 55%, #F2E7D8 100%);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 8px 14px 7px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+      z-index: 20;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--mod1), var(--amber));
+      color: #FFFDF8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(217, 107, 67, 0.25);
+    }
+
+    .brand-text h1 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      display: block;
+    }
+
+    .module-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    .mod-tab {
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .mod-tab .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .mod-tab[data-mod="1"] .dot { background: var(--mod1); }
+    .mod-tab[data-mod="2"] .dot { background: var(--mod2); }
+    .mod-tab[data-mod="3"] .dot { background: var(--mod3); }
+    .mod-tab:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .mod-tab.active[data-mod="1"] { background: var(--mod1); border-color: var(--mod1); color: #FFFDF8; }
+    .mod-tab.active[data-mod="2"] { background: var(--mod2); border-color: var(--mod2); color: #FFFDF8; }
+    .mod-tab.active[data-mod="3"] { background: var(--mod3); border-color: var(--mod3); color: #FFFDF8; }
+    .mod-tab.active .dot { background: #FFFDF8; }
+
+    .submodule-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .sub-pill {
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .sub-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .sub-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ================= WORKSPACE 3 KOLOM ================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 278px minmax(320px, 1fr) 364px;
+      overflow: hidden;
+    }
+
+    .side-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .left-panel { background: var(--bg-left); border-right: 1.5px solid #CFD9C5; }
+    .right-panel { background: var(--bg-right); border-left: 1.5px solid var(--border-soft); }
+
+    .panel-header {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(130, 120, 100, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .left-panel .panel-header { background: #E7F0E2; }
+    .right-panel .panel-header { background: #F3ECE0; }
+    .panel-header h2 {
+      font-size: 11.8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    /* ================= KONTROL KIRI ================= */
+    .ctrl-group {
+      background: #FCFDF9;
+      border: 1px solid #D4DFCA;
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ctrl-label {
+      font-size: 10.6px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .play-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    .btn-primary, .btn-secondary {
+      border: none;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+    .btn-primary { background: var(--accent); color: #FFFDF8; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-secondary { background: var(--bg-panel); color: var(--text-primary); border: 1.5px solid var(--border-strong); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .mode-grid { display: flex; flex-direction: column; gap: 5px; }
+    .mode-grid.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .mode-grid.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+
+    .mode-btn {
+      text-align: left;
+      border: 1.5px solid #D5DFCC;
+      background: #FFFFFF;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.28;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.center { text-align: center; }
+    .mode-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .mode-btn.active { border-color: var(--accent); background: var(--accent); color: #FFFDF8; font-weight: 700; }
+
+    .slider-item { display: flex; flex-direction: column; gap: 3px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.3px; }
+    .slider-head span.name { font-weight: 600; color: var(--text-primary); }
+    .slider-head span.val {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 10.6px;
+      color: var(--accent);
+      background: #F5EFE2;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-soft);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 5px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.3px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    /* ================= CANVAS 3D TENGAH ================= */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #E5EFE8 0%, #F4ECE0 100%);
+    }
+    #three-container { width: 100%; height: 100%; display: block; }
+    #three-container canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+
+    #label-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
+    #label-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .label-box {
+      position: absolute;
+      background: rgba(255, 253, 248, 0.94);
+      border: 1.5px solid var(--accent);
+      color: var(--text-primary);
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 10.3px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 9px rgba(43, 36, 29, 0.16);
+      transform: translate(-50%, -50%);
+    }
+
+    .canvas-hud-top {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .hud-btn-group { display: flex; gap: 6px; pointer-events: auto; }
+    .hud-btn {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .hud-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFDF8; }
+
+    .live-badge {
+      background: rgba(255, 253, 248, 0.95);
+      border: 1.5px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.6px;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+      max-width: 285px;
+      line-height: 1.48;
+      pointer-events: auto;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(255, 253, 248, 0.9);
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10.4px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    /* ================= PANEL KANAN RINCI (TANPA SCROLLBAR HORIZONTAL PADA RUMUS) ================= */
+    .concept-title { font-size: 14px; font-weight: 800; color: var(--text-primary); line-height: 1.3; }
+    .concept-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .concept-card {
+      background: #F6F0E2;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      font-size: 11.8px;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+    .concept-card.tint-green { background: #EAF4EC; border-color: #C3DFCC; }
+    .concept-card.tint-blue { background: #E9F3F6; border-color: #C0DAE3; }
+    .concept-card.tint-amber { background: #FBF2DD; border-color: #E5D0A2; }
+    .concept-card.tint-coral { background: #FBECE9; border-color: #E7C2BC; }
+    .concept-card h3 {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .concept-card p + p { margin-top: 6px; }
+    .concept-card ul, .concept-card ol { padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .concept-card li { line-height: 1.48; }
+
+    /* WAJIB: Persamaan matematis TANPA scrollbar horizontal */
+    .formula-box {
+      background: #FFFDF8;
+      border: 1.5px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: normal;
+      overflow-x: visible;
+      word-wrap: break-word;
+      word-break: break-word;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .formula-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; }
+    .formula-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-top: 1px dashed var(--border-soft);
+      padding-top: 4px;
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+    .formula-highlight {
+      background: var(--accent);
+      color: #FFFDF8;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric-pill {
+      background: #FFFDF8;
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-pill .m-lbl { font-size: 9.6px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .metric-pill .m-val { font-family: 'JetBrains Mono', monospace; font-size: 11.4px; font-weight: 700; color: var(--accent); }
+
+    .svg-chart-box {
+      background: #FFFDF8;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 8px;
+    }
+    .svg-chart-title {
+      font-size: 10.3px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.7px;
+      margin-top: 4px;
+    }
+    .data-table th, .data-table td {
+      border: 1px solid var(--border-soft);
+      padding: 4px 6px;
+      text-align: left;
+    }
+    .data-table th { background: #EFE7D8; font-weight: 700; color: var(--text-primary); }
+    .data-table td { background: #FFFDF8; }
+
+    /* ================= STRIP BAWAH & CATATAN KAKI WAJIB ================= */
+    .bottom-bar {
+      background: linear-gradient(90deg, #EFE7D8 0%, #E7EFE3 55%, #F2E7D8 100%);
+      border-top: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+    .info-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .info-strip::-webkit-scrollbar { display: none; }
+    .fact-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 10.9px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .fact-pill strong { color: var(--accent); font-weight: 700; }
+
+    .mandatory-footer {
+      text-align: center;
+      padding: 4px 12px 6px;
+      font-size: 11.4px;
+      font-weight: 600;
+      color: rgba(42, 92, 74, 0.72);
+      border-top: 1px dashed rgba(120, 108, 92, 0.28);
+      letter-spacing: 0.01em;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 245px minmax(260px, 1fr) 315px; }
+    }
+    @media (max-width: 860px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+      .workspace { grid-template-columns: 1fr; grid-template-rows: auto 440px auto; overflow: visible; }
+      .left-panel, .right-panel { border: none; border-bottom: 1.5px solid var(--border-soft); }
+      .canvas-stage { height: 440px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== BLOK ATAS ==================== -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="brand-title">
+          <div class="brand-badge" id="brand-badge">3D</div>
+          <div class="brand-text">
+            <h1>Eksplorasi 3D: Sistem Energi, Kekekalan Energi, Energi Terbarukan &amp; Perubahan Iklim</h1>
+            <span>Laboratorium Simulasi Interaktif 3D Hiperrealistis 360°</span>
+          </div>
+        </div>
+        <nav class="module-tabs" aria-label="Navigasi Modul Utama">
+          <button class="mod-tab active" data-mod="1" onclick="selectModule(1)"><span class="dot"></span>Sistem Energi &amp; Usaha</button>
+          <button class="mod-tab" data-mod="2" onclick="selectModule(2)"><span class="dot"></span>Kekekalan Energi &amp; Daya</button>
+          <button class="mod-tab" data-mod="3" onclick="selectModule(3)"><span class="dot"></span>Energi Terbarukan &amp; Perubahan Iklim</button>
+        </nav>
+      </div>
+      <div class="submodule-bar" id="submodule-bar"></div>
+    </header>
+
+    <!-- ==================== WORKSPACE 3 KOLOM ==================== -->
+    <main class="workspace">
+      <aside class="side-panel left-panel">
+        <div class="panel-header">
+          <h2>⚙ Kontrol Animasi</h2>
+          <span id="sim-status-tag" style="font-size:10.5px;font-weight:700;color:var(--emerald);">● Aktif</span>
+        </div>
+        <div class="panel-scroll" id="left-controls"></div>
+      </aside>
+
+      <section class="canvas-stage" id="canvas-stage">
+        <div id="three-container"></div>
+        <div id="label-overlay">
+          <svg id="label-svg"></svg>
+          <div id="label-boxes"></div>
+        </div>
+        <div class="canvas-hud-top">
+          <div class="hud-btn-group">
+            <button class="hud-btn" onclick="resetCameraView()">↺ Reset Kamera</button>
+            <button class="hud-btn active" id="btn-toggle-labels" onclick="toggleLabels()">🏷 Label: ON</button>
+          </div>
+          <div class="live-badge" id="live-badge">Memuat simulasi 3D...</div>
+        </div>
+        <div class="canvas-hint">Seret: Putar 360° • Scroll: Zoom • Klik Kanan: Geser</div>
+      </section>
+
+      <aside class="side-panel right-panel">
+        <div class="panel-header">
+          <h2>📘 Penjelasan Rinci &amp; Dinamis</h2>
+          <span style="font-size:10.5px;font-weight:600;color:var(--text-muted);">Live Sync</span>
+        </div>
+        <div class="panel-scroll" id="right-concept"></div>
+      </aside>
+    </main>
+
+    <!-- ==================== STRIP BAWAH & CATATAN KAKI WAJIB ==================== -->
+    <footer class="bottom-bar">
+      <div class="info-strip" id="info-strip"></div>
+      <div class="mandatory-footer">
+        Eksplorasi 3D: Sistem Energi, Kekekalan Energi, Energi Terbarukan &amp; Perubahan Iklim - Zulaikah - MTsN 7 Madiun
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. KONFIGURASI PERSIS 3 MODUL UTAMA & 10 SUBMODUL
+       ========================================================================= */
+    const MODULES = {
+      1: {
+        name: "Sistem Energi & Usaha",
+        accent: "#D96B43",
+        accentSoft: "#FCEAE2",
+        bgGradient: "linear-gradient(180deg, #E5EFE8 0%, #F4ECE0 100%)",
+        submodules: [
+          { id: "m1_s1", title: "Usaha & Gaya Konstan" },
+          { id: "m1_s2", title: "Gaya Berubah & Pegas (Hooke)" },
+          { id: "m1_s3", title: "Energi Kinetik & Potensial Gravitasi" },
+          { id: "m1_s4", title: "Gaya Konservatif vs Nonkonservatif" }
+        ]
+      },
+      2: {
+        name: "Kekekalan Energi & Daya",
+        accent: "#2E6B9E",
+        accentSoft: "#E1EFFA",
+        bgGradient: "linear-gradient(180deg, #E3EEF5 0%, #F4ECE0 100%)",
+        submodules: [
+          { id: "m2_s1", title: "Sistem Terisolasi & Konservasi Energi" },
+          { id: "m2_s2", title: "Gesekan Kinetis & Perubahan Energi Mekanik" },
+          { id: "m2_s3", title: "Daya Mekanik & Energi Listrik" }
+        ]
+      },
+      3: {
+        name: "Energi Terbarukan & Perubahan Iklim",
+        accent: "#2B7A62",
+        accentSoft: "#E0F4EC",
+        bgGradient: "linear-gradient(180deg, #BCE0F2 0%, #E7F2EC 100%)",
+        submodules: [
+          { id: "m3_s1", title: "Pembangkit Energi Terbarukan (5 Jenis Detail)" },
+          { id: "m3_s2", title: "Efek Rumah Kaca, Emisi GRK, Ozon & Pemanasan Global" },
+          { id: "m3_s3", title: "Cuaca Ekstrem (ENSO: El Niño, Netral & La Niña)" }
+        ]
+      }
+    };
+
+    const SUB_FACTS = {
+      m1_s1: [
+        { k: "Satuan Usaha SI", v: "1 Joule (J) = 1 N·m = 1 kg·m²/s²" },
+        { k: "Usaha Berlawanan (180°)", v: "cos 180° = −1 → W = −F·Δr (energi keluar / pengereman)" },
+        { k: "Gaya Tegak Lurus (90°)", v: "Gaya normal (n) dan berat (mg) pada bidang datar menghasilkan W = 0 J" }
+      ],
+      m1_s2: [
+        { k: "Hukum Hooke", v: "F_s = −k·x (selalu berarah menuju titik kesetimbangan x = 0)" },
+        { k: "Luas di Bawah Kurva", v: "Usaha gaya berubah sama dengan luas segitiga grafik F_s vs x (½kx²)" },
+        { k: "Aplikasi Nyata", v: "Suspensi kendaraan, timbangan pegas, dan peluncur mekanis" }
+      ],
+      m1_s3: [
+        { k: "Milik Sistem", v: "Energi potensial gravitasi adalah milik sistem Benda–Bumi, bukan benda saja" },
+        { k: "Bebas Titik Acuan", v: "Nilai U_g bergantung acuan y = 0, tetapi selisih ΔU_g = m·g·Δy selalu sama" },
+        { k: "Teorema Usaha–Energi", v: "Usaha total gaya luar mengubah energi kinetik: W_ext = ΔK" }
+      ],
+      m1_s4: [
+        { k: "Gaya Konservatif", v: "Gravitasi & pegas: usaha tak bergantung bentuk lintasan; lintasan tertutup W = 0" },
+        { k: "Gaya Nonkonservatif", v: "Gesekan kinetis bergantung panjang lintasan d dan menghasilkan panas ΔE_int = f_k·d" },
+        { k: "Panas Gesekan", v: "Tumbukan mikroskopis permukaan kasar memicu getaran atom (energi termal)" }
+      ],
+      m2_s1: [
+        { k: "Sistem Terisolasi", v: "Tidak ada energi melintasi batas sistem (ΣT = 0) → ΔE_sistem = 0" },
+        { k: "Konservasi Mekanik", v: "Tanpa gesekan: ΔK + ΔU = 0 → K_f + U_f = K_i + U_i (konstan)" },
+        { k: "Dengan Gesekan", v: "Energi mekanik berkurang, tetapi energi total tetap kekal: ΔK + ΔU + ΔE_int = 0" }
+      ],
+      m2_s2: [
+        { k: "Energi Dalam", v: "ΔE_int = f_k · d = μ_k · n · d (energi mekanik berubah menjadi panas)" },
+        { k: "Pengaruh Kemiringan", v: "Sudut lebih landai → lintasan lebih panjang → panas gesekan lebih besar" },
+        { k: "Kekekalan Total", v: "Jumlah K + U_g + E_int selalu tetap sama sepanjang gerakan" }
+      ],
+      m2_s3: [
+        { k: "Satuan Daya", v: "1 Watt = 1 J/s | 1 Horsepower (hp) = 746 W" },
+        { k: "kWh adalah Energi", v: "1 kWh = 1.000 W × 3.600 s = 3,6 × 10⁶ Joule" },
+        { k: "Daya Sesaat", v: "P = F⃗ · v⃗ — semakin cepat lift bergerak naik, semakin besar daya motor" }
+      ],
+      m3_s1: [
+        { k: "PLTMH Plaosan", v: "Mikrohidro Desa Plaosan Probolinggo memanfaatkan aliran sungai lokal ~7 kW" },
+        { k: "Geotermal Ring of Fire", v: "Potensi panas bumi Indonesia >17.000 MW (contoh: PLTP Dieng & Kamojang)" },
+        { k: "PLTB Sidrap", v: "Pembangkit tenaga bayu skala komersial pertama di Sulawesi Selatan" }
+      ],
+      m3_s2: [
+        { k: "Kurva Keeling", v: "CO₂ Mauna Loa naik dari 315 ppm (1960) menjadi 418,82 ppm (2023)" },
+        { k: "Protokol Montreal & Kigali", v: "Menghentikan CFC perusak Ozon (1987) & membatasi HFC pemicu pemanasan (2019)" },
+        { k: "Target Perjanjian Paris", v: "Menjaga kenaikan suhu global di bawah 1,5°C melalui mitigasi & adaptasi" }
+      ],
+      m3_s3: [
+        { k: "El Niño di Indonesia", v: "Angin pasat melemah → udara panas & kering → kemarau, karhutla, gagal panen" },
+        { k: "La Niña di Indonesia", v: "Angin pasat menguat → udara lembap & awan tebal → hujan ekstrem, banjir, longsor" },
+        { k: "Biota Laut", v: "Pemanasan laut memicu pemutihan karang, turunnya krill, & perubahan rasio tukik penyu" }
+      ]
+    };
+
+    const APP = {
+      mod: 1,
+      sub: "m1_s1",
+      playing: true,
+      showLabels: true,
+      showVectors: true,
+      time: 0,
+      params: {},
+      labels3D: [],
+      defaultCam: { pos: [6, 4.2, 8], target: [0, 1, 0] }
+    };
+
+    /* =========================================================================
+       2. THREE.JS CORE, TEKSTUR PROSEDURAL 512x512 & HELPER KONEKTIVITAS
+       ========================================================================= */
+    let scene, camera, renderer, controls, activeGroup;
+    let clock = new THREE.Clock();
+    const TEX = {};
+
+    function initThreeEngine() {
+      const container = document.getElementById("three-container");
+      scene = new THREE.Scene();
+
+      const w = container.clientWidth || 640;
+      const h = container.clientHeight || 480;
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 240);
+      camera.position.set(6, 4.2, 8);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.minDistance = 2.4;
+      controls.maxDistance = 36;
+
+      const hemi = new THREE.HemisphereLight(0xFFF9EE, 0x9B8E78, 0.92);
+      hemi.position.set(0, 24, 0);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xFFF6E5, 1.15);
+      dirLight.position.set(11, 17, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 52;
+      const d = 16;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0008;
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight(0xCBE6F5, 0.55);
+      fillLight.position.set(-11, 8, -10);
+      scene.add(fillLight);
+
+      activeGroup = new THREE.Group();
+      scene.add(activeGroup);
+
+      buildProceduralTextures();
+
+      const ro = new ResizeObserver(() => {
+        const cw = container.clientWidth;
+        const ch = container.clientHeight;
+        if (cw > 0 && ch > 0) {
+          camera.aspect = cw / ch;
+          camera.updateProjectionMatrix();
+          renderer.setSize(cw, ch);
+        }
+      });
+      ro.observe(container);
+    }
+
+    function createCanvasTex(size, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, size);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeatX, repeatY);
+      return t;
+    }
+
+    function buildProceduralTextures() {
+      TEX.wood = createCanvasTex(512, (ctx, s) => {
+        ctx.fillStyle = "#B87D4B";
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 150; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(88,48,18,0.22)" : "rgba(232,190,136,0.18)";
+          ctx.lineWidth = 1.2 + Math.random() * 3.2;
+          ctx.beginPath();
+          const y = (i / 150) * s;
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(s * 0.3, y + Math.sin(i * 0.6) * 8, s * 0.7, y - Math.cos(i * 0.5) * 8, s, y);
+          ctx.stroke();
+        }
+      }, 2, 2);
+
+      TEX.steel = createCanvasTex(512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, s, s);
+        g.addColorStop(0, "#A9B6C2");
+        g.addColorStop(0.5, "#D4DDE5");
+        g.addColorStop(1, "#94A3B1");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 240; i++) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.04 + Math.random() * 0.1})`;
+          ctx.beginPath();
+          const y = Math.random() * s;
+          ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+        }
+      });
+
+      TEX.concrete = createCanvasTex(512, (ctx, s) => {
+        ctx.fillStyle = "#C6BEB0";
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 1200; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(85,78,66,0.13)" : "rgba(255,250,240,0.15)";
+          ctx.fillRect(Math.random() * s, Math.random() * s, 3 + Math.random() * 7, 2 + Math.random() * 6);
+        }
+      }, 2, 2);
+
+      TEX.solar = createCanvasTex(512, (ctx, s) => {
+        ctx.fillStyle = "#123868";
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = "#A4CCF4";
+        ctx.lineWidth = 3;
+        const step = s / 8;
+        for (let i = 0; i <= 8; i++) {
+          ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(s, i * step); ctx.stroke();
+        }
+      });
+
+      TEX.geology = createCanvasTex(512, (ctx, s) => {
+        ctx.fillStyle = "#4A7C44"; ctx.fillRect(0, 0, s, 50);
+        ctx.fillStyle = "#8C7B68"; ctx.fillRect(0, 50, s, 110);
+        ctx.fillStyle = "#6C6A68"; ctx.fillRect(0, 160, s, 110);
+        ctx.fillStyle = "#A6633C"; ctx.fillRect(0, 270, s, 120);
+        const mg = ctx.createLinearGradient(0, 390, 0, s);
+        mg.addColorStop(0, "#D94814");
+        mg.addColorStop(1, "#FFE066");
+        ctx.fillStyle = mg; ctx.fillRect(0, 390, s, 122);
+      });
+
+      // Laut biru jernih & buih putih lembut (tidak pernah cokelat)
+      TEX.ocean = createCanvasTex(512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, s, s);
+        g.addColorStop(0, "#1994C8");
+        g.addColorStop(0.5, "#1E88E5");
+        g.addColorStop(1, "#00ACC1");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 160; i++) {
+          ctx.strokeStyle = "rgba(230, 250, 255, 0.34)";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          const x = Math.random() * s, y = Math.random() * s;
+          ctx.arc(x, y, 8 + Math.random() * 18, 0, Math.PI);
+          ctx.stroke();
+        }
+      }, 3, 2);
+
+      TEX.earth = createCanvasTex(512, (ctx, s) => {
+        const ocean = ctx.createLinearGradient(0, 0, 0, s);
+        ocean.addColorStop(0, "#1565C0");
+        ocean.addColorStop(0.5, "#0277BD");
+        ocean.addColorStop(1, "#1565C0");
+        ctx.fillStyle = ocean;
+        ctx.fillRect(0, 0, s, s);
+        const continents = [
+          { x: 108, y: 170, rx: 52, ry: 68, col: "#4B8A47" },
+          { x: 145, y: 318, rx: 38, ry: 72, col: "#3D7B40" },
+          { x: 270, y: 275, rx: 54, ry: 76, col: "#C6A45C" },
+          { x: 275, y: 158, rx: 68, ry: 48, col: "#508C4B" },
+          { x: 382, y: 180, rx: 88, ry: 64, col: "#5B904A" },
+          { x: 405, y: 345, rx: 42, ry: 30, col: "#C28C4E" },
+          { x: 375, y: 280, rx: 36, ry: 12, col: "#2D7C45" }
+        ];
+        continents.forEach(c => {
+          ctx.fillStyle = c.col;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.rx, c.ry, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      TEX.clouds = createCanvasTex(512, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        for (let i = 0; i < 95; i++) {
+          const x = Math.random() * s, y = 42 + Math.random() * (s - 84);
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.24 + Math.random() * 0.36})`;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 18 + Math.random() * 44, 8 + Math.random() * 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      TEX.floor = createCanvasTex(512, (ctx, s) => {
+        ctx.fillStyle = "#EDE5D6";
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = "rgba(148, 134, 112, 0.34)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, s, s);
+        ctx.strokeStyle = "rgba(148, 134, 112, 0.15)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(s/2, 0); ctx.lineTo(s/2, s); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, s/2); ctx.lineTo(s, s/2); ctx.stroke();
+      }, 12, 12);
+    }
+
+    function addColorBorderline(mesh, colorHex, thresholdAngle = 22) {
+      if (!mesh || !mesh.geometry) return mesh;
+      const edges = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
+      const lineMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.8 });
+      mesh.add(new THREE.LineSegments(edges, lineMat));
+      return mesh;
+    }
+
+    function createFlange(pos, quat, radius) {
+      const fl = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 1.48, radius * 1.48, 0.08, 14),
+        new THREE.MeshStandardMaterial({ color: 0x4A5560, metalness: 0.7, roughness: 0.35 })
+      );
+      fl.position.copy(pos);
+      fl.quaternion.copy(quat);
+      return fl;
+    }
+
+    function createConnectedPipe(p1, p2, radius, mat, addFlanges = true) {
+      const grp = new THREE.Group();
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      if (len < 0.001) return grp;
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 14), mat);
+      pipe.position.copy(mid);
+      pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      pipe.castShadow = true;
+      grp.add(pipe);
+
+      if (addFlanges) {
+        grp.add(createFlange(p1, pipe.quaternion, radius));
+        grp.add(createFlange(p2, pipe.quaternion, radius));
+      }
+      return grp;
+    }
+
+    function createElbowJoint(pos, radius, mat) {
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.15, 14, 14), mat);
+      elbow.position.copy(pos);
+      elbow.castShadow = true;
+      return elbow;
+    }
+
+    function createCatenaryCable(p1, p2, sag = 0.35, mat = null) {
+      const cableMat = mat || new THREE.MeshStandardMaterial({ color: 0x2B241D, roughness: 0.5 });
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+      mid.y -= sag;
+      const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+      return new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.028, 6, false), cableMat);
+    }
+
+    function createArrow3D(color, borderHex, length = 1.6, radius = 0.055) {
+      const grp = new THREE.Group();
+      const shaftLen = Math.max(0.12, length - 0.34);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.25 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, shaftLen, 12), mat);
+      shaft.position.y = shaftLen / 2;
+      shaft.castShadow = true;
+      grp.add(shaft);
+
+      const head = new THREE.Mesh(new THREE.ConeGeometry(radius * 2.4, 0.34, 14), mat);
+      head.position.y = shaftLen + 0.17;
+      head.castShadow = true;
+      addColorBorderline(head, borderHex, 30);
+      grp.add(head);
+      return grp;
+    }
+
+    function createStudioFloor(y = 0, size = 26) {
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(size, size),
+        new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.88, metalness: 0.04 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = y;
+      floor.receiveShadow = true;
+      activeGroup.add(floor);
+      return floor;
+    }
+
+    function clearActiveScene() {
+      while (activeGroup.children.length > 0) {
+        const obj = activeGroup.children[0];
+        activeGroup.remove(obj);
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+            else child.material.dispose();
+          }
+        });
+      }
+      APP.labels3D = [];
+      APP.time = 0;
+    }
+
+    function setCameraDefault(pos, target) {
+      APP.defaultCam = { pos: [...pos], target: [...target] };
+      camera.position.set(pos[0], pos[1], pos[2]);
+      controls.target.set(target[0], target[1], target[2]);
+      controls.update();
+    }
+    function resetCameraView() { setCameraDefault(APP.defaultCam.pos, APP.defaultCam.target); }
+    function toggleLabels() {
+      APP.showLabels = !APP.showLabels;
+      const btn = document.getElementById("btn-toggle-labels");
+      btn.textContent = APP.showLabels ? "🏷 Label: ON" : "🏷 Label: OFF";
+      btn.classList.toggle("active", APP.showLabels);
+      document.getElementById("label-overlay").style.display = APP.showLabels ? "block" : "none";
+    }
+
+    /* =========================================================================
+       3. SISTEM LABEL 3D PRESISI + COLLISION AVOIDANCE & HELPER GRAFIK SVG
+       ========================================================================= */
+    function update3DLabels() {
+      const svg = document.getElementById("label-svg");
+      const boxContainer = document.getElementById("label-boxes");
+      if (!APP.showLabels || APP.labels3D.length === 0) {
+        svg.innerHTML = "";
+        boxContainer.innerHTML = "";
+        return;
+      }
+      const stage = document.getElementById("canvas-stage");
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const accent = MODULES[APP.mod].accent;
+      const items = [];
+
+      APP.labels3D.forEach((lbl) => {
+        const worldPos = typeof lbl.getPos === "function" ? lbl.getPos() : lbl.pos.clone();
+        const proj = worldPos.clone().project(camera);
+        if (proj.z > 1) return;
+        const ax = (proj.x * 0.5 + 0.5) * w;
+        const ay = (-proj.y * 0.5 + 0.5) * h;
+        if (ax < 10 || ax > w - 10 || ay < 10 || ay > h - 10) return;
+
+        const dx = ax < w * 0.5 ? -66 : 66;
+        const dy = ay < h * 0.45 ? -30 : 26;
+        items.push({
+          text: lbl.text,
+          ax, ay,
+          lx: Math.max(76, Math.min(w - 76, ax + dx)),
+          ly: Math.max(24, Math.min(h - 30, ay + dy)),
+          bw: Math.max(82, lbl.text.length * 6.2 + 18),
+          bh: 24
+        });
+      });
+
+      for (let iter = 0; iter < 7; iter++) {
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i], b = items[j];
+            const ox = (a.bw + b.bw) * 0.52 - Math.abs(a.lx - b.lx);
+            const oy = (a.bh + b.bh) * 0.65 - Math.abs(a.ly - b.ly);
+            if (ox > 0 && oy > 0) {
+              const push = oy * 0.56;
+              if (a.ly <= b.ly) {
+                a.ly = Math.max(24, a.ly - push);
+                b.ly = Math.min(h - 28, b.ly + push);
+              } else {
+                a.ly = Math.min(h - 28, a.ly + push);
+                b.ly = Math.max(24, b.ly - push);
+              }
+            }
+          }
+        }
+      }
+
+      let svgHtml = "", boxesHtml = "";
+      items.forEach((it) => {
+        svgHtml += `<line x1="${it.ax.toFixed(1)}" y1="${it.ay.toFixed(1)}" x2="${it.lx.toFixed(1)}" y2="${it.ly.toFixed(1)}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.88" />`;
+        svgHtml += `<circle cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="3.8" fill="${accent}" stroke="#FFFDF8" stroke-width="1.4" />`;
+        boxesHtml += `<div class="label-box" style="left:${it.lx.toFixed(1)}px;top:${it.ly.toFixed(1)}px;border-color:${accent};">${it.text}</div>`;
+      });
+      svg.innerHTML = svgHtml;
+      boxContainer.innerHTML = boxesHtml;
+    }
+
+    function renderBarChartSVG(title, bars, maxVal = 100) {
+      const w = 310, h = 108;
+      const safeMax = Math.max(maxVal, 0.001);
+      const bw = Math.floor((w - 24) / bars.length) - 8;
+      let svgBars = "";
+      bars.forEach((b, idx) => {
+        const x = 14 + idx * (bw + 8);
+        const ratio = Math.max(0, Math.min(1, Math.abs(b.val) / safeMax));
+        const bh = Math.max(2, ratio * 64);
+        const y = 80 - bh;
+        svgBars += `
+          <rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="4" fill="${b.color}" stroke="#3E342A" stroke-width="0.7" />
+          <text x="${x + bw / 2}" y="${Math.max(11, y - 4).toFixed(1)}" text-anchor="middle" font-size="9" font-family="JetBrains Mono" font-weight="700" fill="#2B241D">${b.display}</text>
+          <text x="${x + bw / 2}" y="96" text-anchor="middle" font-size="9.2" font-weight="700" fill="#544A3E">${b.label}</text>
+        `;
+      });
+      return `
+        <div class="svg-chart-box">
+          <div class="svg-chart-title"><span>${title}</span><span>Live</span></div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">
+            <line x1="8" y1="80" x2="${w - 8}" y2="80" stroke="#C5B9A5" stroke-width="1.2" />
+            ${svgBars}
+          </svg>
+        </div>
+      `;
+    }
+
+    function sliderHTML(label, val, unit, min, max, step, oninput) {
+      return `
+        <div class="slider-item">
+          <div class="slider-head"><span class="name">${label}</span><span class="val">${val} ${unit}</span></div>
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="${oninput}" />
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       4. 10 SUBMODUL SIMULASI 3D LENGKAP & PANEL KANAN RINCI
+       ========================================================================= */
+    let activeSim = null;
+
+    const SIMS = {
+      /* ---------------- M1.1: USAHA & GAYA KONSTAN ---------------- */
+      m1_s1: {
+        init() {
+          APP.params = { F: 40, theta: 30, m: 5.0, v0: 2.0, posX: 0, vCur: 2.0 };
+          setCameraDefault([5.4, 4.1, 7.8], [0, 1.0, 0]);
+          createStudioFloor(0, 24);
+
+          const rail = new THREE.Mesh(
+            new THREE.BoxGeometry(10.6, 0.22, 2.0),
+            new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.68 })
+          );
+          rail.position.set(0, 0.11, 0);
+          rail.receiveShadow = true;
+          addColorBorderline(rail, 0x4A2B11);
+          activeGroup.add(rail);
+
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(1.3, 0.9, 1.1),
+            new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.55 })
+          );
+          block.position.set(-2.5, 0.67, 0);
+          block.castShadow = true;
+          addColorBorderline(block, 0x4A2B11);
+          activeGroup.add(block);
+
+          const bound = new THREE.Mesh(
+            new THREE.BoxGeometry(1.7, 1.25, 1.45),
+            new THREE.MeshBasicMaterial({ color: 0x2B7A62, transparent: true, opacity: 0.14 })
+          );
+          addColorBorderline(bound, 0x2B7A62, 15);
+          block.add(bound);
+
+          const vecF = createArrow3D(0xD45044, 0x6E1F18, 2.0, 0.06);
+          const vecDr = createArrow3D(0x2E6B9E, 0x0D3D4A, 1.8, 0.052);
+          vecDr.rotation.z = -Math.PI / 2;
+          const vecFx = createArrow3D(0x2B7A62, 0x10422D, 1.6, 0.048);
+          const vecN = createArrow3D(0xD99B26, 0x734608, 1.25, 0.042);
+          const vecMg = createArrow3D(0x5A4E40, 0x2B241C, 1.25, 0.042);
+          vecMg.rotation.z = Math.PI;
+          activeGroup.add(vecF, vecDr, vecFx, vecN, vecMg);
+
+          this.objs = { block, vecF, vecDr, vecFx, vecN, vecMg };
+          APP.labels3D = [
+            { text: "Balok Kayu (Sistem)", getPos: () => block.position.clone().add(new THREE.Vector3(0, 0.75, 0)) },
+            { text: "Gaya F", getPos: () => vecF.position.clone().add(new THREE.Vector3(Math.cos(APP.params.theta * Math.PI / 180) * 1.4, Math.sin(APP.params.theta * Math.PI / 180) * 1.4, 0)) },
+            { text: "Perpindahan Δr", getPos: () => vecDr.position.clone().add(new THREE.Vector3(1.1, -0.22, 0)) },
+            { text: "Proyeksi F cos θ", getPos: () => vecFx.position.clone().add(new THREE.Vector3(Math.cos(APP.params.theta * Math.PI / 180) * 1.0, -0.1, 0)) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Animasi</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Jalankan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Preset Sudut Gaya &amp; Perpindahan (θ)</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.theta===0?'active':''}" onclick="SIMS.m1_s1.setPreset(0)">0° (Searah +)</button>
+                <button class="mode-btn ${p.theta===30?'active':''}" onclick="SIMS.m1_s1.setPreset(30)">30° (Serong +)</button>
+                <button class="mode-btn ${p.theta===60?'active':''}" onclick="SIMS.m1_s1.setPreset(60)">60° (Serong +)</button>
+                <button class="mode-btn ${p.theta===90?'active':''}" onclick="SIMS.m1_s1.setPreset(90)">90° (W = 0)</button>
+                <button class="mode-btn ${p.theta===135?'active':''}" onclick="SIMS.m1_s1.setPreset(135)">135° (Menghambat)</button>
+                <button class="mode-btn ${p.theta===180?'active':''}" onclick="SIMS.m1_s1.setPreset(180)">180° (Rem / −Maks)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Parameter Fisis</div>
+              ${sliderHTML("Sudut θ (0°–180°)", p.theta, "°", 0, 180, 1, "SIMS.m1_s1.setParam('theta', this.value)")}
+              ${sliderHTML("Besar Gaya F", p.F, "N", 5, 80, 1, "SIMS.m1_s1.setParam('F', this.value)")}
+              ${sliderHTML("Massa Balok m", p.m, "kg", 1, 15, 0.5, "SIMS.m1_s1.setParam('m', this.value)")}
+              ${sliderHTML("Kecepatan Awal v₀", p.v0, "m/s", 0, 12, 0.5, "SIMS.m1_s1.setParam('v0', this.value)")}
+            </div>
+            <div class="ctrl-group">
+              <label class="toggle-row"><span>Tampilkan Vektor Gaya</span><input type="checkbox" ${APP.showVectors?'checked':''} onchange="APP.showVectors=this.checked" /></label>
+            </div>
+          `;
+        },
+        setPreset(deg) {
+          APP.params.theta = deg;
+          APP.params.v0 = deg > 90 ? 8.0 : (deg === 90 ? 3.5 : 2.0);
+          APP.params.vCur = APP.params.v0;
+          APP.params.posX = 0;
+          this.renderControls();
+          this.updateConcept();
+        },
+        setParam(k, v) {
+          APP.params[k] = parseFloat(v);
+          if (k === "theta" && APP.params.theta > 90 && APP.params.v0 < 4) APP.params.v0 = 8.0;
+          APP.params.vCur = APP.params.v0;
+          APP.params.posX = 0;
+          this.renderControls();
+          this.updateConcept();
+        },
+        update(dt) {
+          const p = APP.params;
+          const rad = p.theta * Math.PI / 180;
+          const ax = (p.F * Math.cos(rad)) / p.m;
+          if (APP.playing) {
+            p.vCur += ax * dt * 0.45;
+            if (p.vCur <= 0.05 && ax < 0) {
+              p.posX = 0;
+              p.vCur = Math.max(5.0, p.v0);
+            } else {
+              p.posX += Math.max(0.25, p.vCur) * dt * 0.45;
+              if (p.posX > 5.0) { p.posX = 0; p.vCur = p.v0; }
+            }
+          }
+          const xWorld = -2.5 + p.posX;
+          const { block, vecF, vecDr, vecFx, vecN, vecMg } = this.objs;
+          block.position.x = xWorld;
+
+          const fLen = 0.85 + (p.F / 80) * 1.4;
+          vecF.visible = vecDr.visible = vecN.visible = vecMg.visible = APP.showVectors;
+          vecF.position.set(xWorld, 0.85, 0);
+          vecF.rotation.z = rad - Math.PI / 2;
+          vecF.scale.set(1, fLen / 2.0, 1);
+
+          vecDr.position.set(xWorld, 0.3, 0.65);
+
+          const fx = Math.cos(rad);
+          vecFx.position.set(xWorld, 0.85, 0.14);
+          vecFx.rotation.z = fx >= 0 ? -Math.PI / 2 : Math.PI / 2;
+          vecFx.scale.set(1, Math.max(0.05, Math.abs(fx) * fLen / 1.6), 1);
+          vecFx.visible = APP.showVectors && Math.abs(fx) > 0.03;
+
+          vecN.position.set(xWorld, 1.15, 0);
+          vecMg.position.set(xWorld, 0.65, 0);
+
+          const W = p.F * p.posX * fx;
+          document.getElementById("live-badge").innerHTML =
+            `θ = ${p.theta}° | Δr = ${p.posX.toFixed(2)} m<br>W = ${W.toFixed(1)} J | v = ${p.vCur.toFixed(2)} m/s`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const rad = p.theta * Math.PI / 180;
+          const drRef = 4.0;
+          const cosT = Math.cos(rad);
+          const W = p.F * drRef * cosT;
+          const Ki = 0.5 * p.m * p.v0 * p.v0;
+          const Kf = Math.max(0, Ki + W);
+          let status = "", desc = "";
+          if (p.theta === 180) {
+            status = "Usaha Negatif Maksimum (Pengereman)";
+            desc = "Pada <strong>θ = 180°</strong>, gaya F berlawanan penuh dengan perpindahan Δr (cos 180° = −1). Gaya melakukan usaha negatif maksimum sehingga menyerap energi kinetik sistem (energi keluar dari sistem).";
+          } else if (p.theta > 90) {
+            status = "Usaha Negatif (Menghambat)";
+            desc = "Karena sudut tumpul (90° < θ < 180°), proyeksi F cos θ berlawanan arah gerak sehingga laju balok berkurang dan energi mengalir keluar dari sistem.";
+          } else if (p.theta === 90) {
+            status = "Usaha Nol (Tegak Lurus)";
+            desc = "Pada <strong>θ = 90°</strong>, cos 90° = 0 sehingga <strong>W = 0 J</strong>. Sama seperti gaya normal (n) dan berat (mg) pada bidang datar, gaya tegak lurus perpindahan tidak mengubah energi kinetik.";
+          } else {
+            status = p.theta === 0 ? "Usaha Positif Maksimum" : "Usaha Positif (Menarik Serong)";
+            desc = "Proyeksi komponen gaya F cos θ searah dengan perpindahan Δr. Lingkungan mentransfer energi masuk ke dalam sistem sehingga energi kinetik balok meningkat.";
+          }
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">${status}</span><div class="concept-title">Usaha &amp; Gaya Konstan</div></div>
+            <div class="concept-card tint-amber"><p>${desc}</p></div>
+            <div class="formula-box">
+              <div class="formula-row">W = F · Δr · cos θ = F⃗ · Δr⃗ = ΔK</div>
+              <div class="formula-row">W = ${p.F} × ${drRef.toFixed(1)} × cos(${p.theta}°) = <span class="formula-highlight">${W.toFixed(1)} J</span></div>
+              <div class="formula-sub">W: usaha (J), F: gaya konstan (N), Δr: perpindahan (m), θ: sudut antara F dan Δr.</div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">Proyeksi F cos θ</span><span class="m-val">${(p.F * cosT).toFixed(1)} N</span></div>
+              <div class="metric-pill"><span class="m-lbl">Usaha (Δr=4m)</span><span class="m-val">${W.toFixed(1)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">K Awal (K_i)</span><span class="m-val">${Ki.toFixed(1)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">K Akhir (K_f)</span><span class="m-val">${Kf.toFixed(1)} J</span></div>
+            </div>
+            ${renderBarChartSVG("Teorema Usaha–Energi (J)", [
+              { label: "K_awal", val: Ki, display: Ki.toFixed(0), color: "#786C5D" },
+              { label: "|W|", val: Math.abs(W), display: W.toFixed(0), color: W >= 0 ? "#2B7A62" : "#D45044" },
+              { label: "K_akhir", val: Kf, display: Kf.toFixed(0), color: "#2E6B9E" }
+            ], Math.max(Ki, Math.abs(W), Kf, 40))}
+            <div class="concept-card tint-coral">
+              <h3>⚠ Perhatian Miskonsepsi</h3>
+              <p>Usaha adalah <strong>besaran skalar</strong>. Tanda negatif tidak berarti arah ke kiri, melainkan energi keluar dari sistem. Gaya normal dan gravitasi pada gerak horizontal menghasilkan W = 0 J.</p>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M1.2: GAYA BERUBAH & PEGAS (HOOKE) ---------------- */
+      m1_s2: {
+        init() {
+          APP.params = { mode: "osc", k: 250, x0: 0.6, m: 2.0, x: 0.6 };
+          setCameraDefault([4.8, 3.6, 6.8], [0.2, 0.9, 0]);
+          createStudioFloor(0, 22);
+
+          const wall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 2.2, 2.2),
+            new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.85 })
+          );
+          wall.position.set(-3.2, 1.1, 0);
+          wall.castShadow = true;
+          addColorBorderline(wall, 0x5B5246);
+          activeGroup.add(wall);
+
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 0.95, 1.1),
+            new THREE.MeshStandardMaterial({ map: TEX.steel, roughness: 0.28, metalness: 0.72 })
+          );
+          block.position.set(0.2, 0.5, 0);
+          block.castShadow = true;
+          addColorBorderline(block, 0x243442);
+          activeGroup.add(block);
+
+          const eqMark = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 1.6), new THREE.MeshBasicMaterial({ color: 0x2B7A62 }));
+          eqMark.position.set(0.2, 0.02, 0);
+          activeGroup.add(eqMark);
+
+          const springMesh = new THREE.Mesh(
+            this.buildHelixGeo(2.8),
+            new THREE.MeshStandardMaterial({ color: 0xD99B26, roughness: 0.25, metalness: 0.82 })
+          );
+          springMesh.position.set(-2.95, 0.55, 0);
+          springMesh.castShadow = true;
+          activeGroup.add(springMesh);
+
+          const vecFs = createArrow3D(0xD96B43, 0x6E260D, 1.4, 0.05);
+          activeGroup.add(vecFs);
+
+          this.objs = { block, springMesh, vecFs };
+          APP.labels3D = [
+            { text: "Pegas Heliks Baja (k)", getPos: () => new THREE.Vector3(-1.4, 0.95, 0) },
+            { text: "Kesetimbangan (x = 0)", getPos: () => new THREE.Vector3(0.2, 0.1, 0.85) },
+            { text: "Balok Logam", getPos: () => block.position.clone().add(new THREE.Vector3(0, 0.55, 0)) },
+            { text: "Gaya Pemulih F_s = −kx", getPos: () => vecFs.position.clone().add(new THREE.Vector3(0, 0.45, 0)) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        buildHelixGeo(length) {
+          const pts = [];
+          for (let i = 0; i <= 120; i++) {
+            const t = i / 120;
+            const ang = t * 9 * Math.PI * 2;
+            pts.push(new THREE.Vector3(t * length, Math.cos(ang) * 0.25, Math.sin(ang) * 0.25));
+          }
+          return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 110, 0.045, 8, false);
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Pegas</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Lepaskan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Mode Proses</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.mode==='osc'?'active':''}" onclick="SIMS.m1_s2.setParam('mode','osc')">Lepaskan (Osilasi)</button>
+                <button class="mode-btn ${p.mode==='manual'?'active':''}" onclick="SIMS.m1_s2.setParam('mode','manual')">Tarik / Tekan Manual</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Konstanta Pegas k", p.k, "N/m", 50, 500, 10, "SIMS.m1_s2.setParam('k', this.value)")}
+              ${sliderHTML("Simpangan Awal x₀", p.x0, "m", -1.0, 1.0, 0.05, "SIMS.m1_s2.setParam('x0', this.value)")}
+              ${sliderHTML("Massa Balok m", p.m, "kg", 0.5, 10, 0.5, "SIMS.m1_s2.setParam('m', this.value)")}
+            </div>
+          `;
+        },
+        setParam(k, v) { APP.params[k] = k === "mode" ? v : parseFloat(v); this.renderControls(); this.updateConcept(); },
+        update(dt) {
+          const p = APP.params;
+          const omega = Math.sqrt(p.k / p.m);
+          if (APP.playing && p.mode === "osc") APP.time += dt;
+          p.x = p.mode === "osc" ? p.x0 * Math.cos(omega * APP.time * 0.45) : p.x0;
+
+          const blockX = 0.2 + p.x * 1.9;
+          const { block, springMesh, vecFs } = this.objs;
+          block.position.x = blockX;
+          springMesh.geometry.dispose();
+          springMesh.geometry = this.buildHelixGeo(Math.max(0.55, (blockX - 0.55) - (-2.95)));
+
+          const Fs = -p.k * p.x;
+          vecFs.visible = APP.showVectors && Math.abs(Fs) > 1;
+          vecFs.position.set(blockX, 1.15, 0);
+          vecFs.rotation.z = Fs >= 0 ? -Math.PI / 2 : Math.PI / 2;
+          vecFs.scale.set(1, Math.min(2.0, Math.abs(Fs) / 220 + 0.25), 1);
+
+          const Us = 0.5 * p.k * p.x * p.x;
+          const Etot = 0.5 * p.k * p.x0 * p.x0;
+          const K = p.mode === "osc" ? Math.max(0, Etot - Us) : 0;
+          document.getElementById("live-badge").innerHTML = `x = ${p.x.toFixed(2)} m | F_s = ${Fs.toFixed(1)} N<br>U_s = ${Us.toFixed(1)} J | K = ${K.toFixed(1)} J`;
+          if (Math.floor(APP.time * 12) % 4 === 0) this.updateConcept(Us, K, Etot);
+        },
+        updateConcept(Us = null, K = null, Etot = null) {
+          const p = APP.params;
+          const Emax = Etot ?? 0.5 * p.k * p.x0 * p.x0;
+          const curUs = Us ?? 0.5 * p.k * p.x * p.x;
+          const curK = K ?? (p.mode === "osc" ? Math.max(0, Emax - curUs) : 0);
+          const Fs = -p.k * p.x;
+          const triX = 155 + p.x * 110;
+          const triY = 55 - p.x * 38;
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">${p.mode==='osc'?'Osilasi Harmonik Tanpa Gesekan':'Tarikan / Tekanan Eksternal'}</span><div class="concept-title">Gaya Berubah &amp; Hukum Hooke</div></div>
+            <div class="concept-card tint-amber"><p>Gaya pegas berubah linear terhadap simpangan x. Tanda minus pada <strong>F_s = −k·x</strong> menunjukkan sifat <em>gaya pemulih</em> yang selalu menarik/mendorong balok menuju x = 0.</p></div>
+            <div class="formula-box">
+              <div class="formula-row">F_s = −k · x = <span class="formula-highlight">${Fs.toFixed(1)} N</span></div>
+              <div class="formula-row">U_s = ½ · k · x² = ½(${p.k})(${p.x.toFixed(2)})² = <span class="formula-highlight">${curUs.toFixed(2)} J</span></div>
+              <div class="formula-sub">Usaha gaya berubah sama dengan luas segitiga di bawah grafik F_s vs x.</div>
+            </div>
+            <div class="svg-chart-box">
+              <div class="svg-chart-title"><span>Grafik Gaya F_s vs Simpangan x</span><span>Luas = ½kx²</span></div>
+              <svg viewBox="0 0 310 104" width="100%" height="104">
+                <line x1="20" y1="55" x2="290" y2="55" stroke="#9B8E7E" stroke-width="1.2"/>
+                <line x1="155" y1="10" x2="155" y2="96" stroke="#9B8E7E" stroke-width="1.2"/>
+                <polygon points="155,55 ${triX.toFixed(1)},55 ${triX.toFixed(1)},${triY.toFixed(1)}" fill="rgba(217,107,67,0.28)" />
+                <line x1="45" y1="93" x2="265" y2="17" stroke="#D96B43" stroke-width="2.2"/>
+                <circle cx="${triX.toFixed(1)}" cy="${triY.toFixed(1)}" r="4.5" fill="#D96B43" stroke="#FFF" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">Energi Elastis U_s</span><span class="m-val">${curUs.toFixed(2)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">Energi Kinetik K</span><span class="m-val">${curK.toFixed(2)} J</span></div>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M1.3: ENERGI KINETIK & POTENSIAL GRAVITASI ---------------- */
+      m1_s3: {
+        init() {
+          APP.params = { mode: "fall", m: 5.0, h: 12, refMode: "floor" };
+          setCameraDefault([5.8, 4.2, 8.2], [0, 2.0, 0]);
+          this.buildMode();
+        },
+        getRefY() {
+          const p = APP.params;
+          return p.refMode === "floor" ? 0 : p.refMode === "mid" ? p.h / 2 : p.h;
+        },
+        buildMode() {
+          clearActiveScene();
+          createStudioFloor(0, 24);
+          const p = APP.params;
+          const refY = this.getRefY();
+          const refWorldY = (refY / 20) * 4.2 + 0.05;
+
+          const refPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(8.5, 4.5),
+            new THREE.MeshBasicMaterial({ color: 0x2B7A62, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+          );
+          refPlane.rotation.x = -Math.PI / 2;
+          refPlane.position.y = refWorldY;
+          activeGroup.add(refPlane);
+
+          if (p.mode === "fall") {
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.6, 0.28), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.65 }));
+            tower.position.set(-1.3, 2.3, 0);
+            addColorBorderline(tower, 0x243442);
+            activeGroup.add(tower);
+
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 24), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.75, roughness: 0.25 }));
+            ball.castShadow = true;
+            activeGroup.add(ball);
+            this.objs = { ball };
+            APP.labels3D = [
+              { text: `Bola Baja (m = ${p.m} kg)`, getPos: () => ball.position.clone().add(new THREE.Vector3(0.55, 0.3, 0)) },
+              { text: `Bidang Acuan y = 0 (${refY.toFixed(1)} m)`, getPos: () => new THREE.Vector3(2.2, refWorldY + 0.1, 1.2) }
+            ];
+          } else {
+            const track = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.2, 1.6), new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.6 }));
+            track.position.set(0, 0.1, 0);
+            addColorBorderline(track, 0x4A2B11);
+            activeGroup.add(track);
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), new THREE.MeshStandardMaterial({ color: 0xD96B43, roughness: 0.35 }));
+            ball.castShadow = true;
+            activeGroup.add(ball);
+            this.objs = { ball };
+            APP.labels3D = [
+              { text: "Bola Dipercepat Horizontal (W = ΔK)", getPos: () => ball.position.clone().add(new THREE.Vector3(0, 0.55, 0)) }
+            ];
+          }
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Animasi</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Jalankan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Mode Simulasi</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.mode==='fall'?'active':''}" onclick="SIMS.m1_s3.setP('mode','fall',true)">Jatuh Bebas Gravitasi</button>
+                <button class="mode-btn ${p.mode==='horiz'?'active':''}" onclick="SIMS.m1_s3.setP('mode','horiz',true)">Percepatan Horizontal</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Massa m", p.m, "kg", 1, 10, 0.5, "SIMS.m1_s3.setP('m', this.value)")}
+              ${p.mode === "fall" ? `
+                ${sliderHTML("Ketinggian Awal h", p.h, "m", 2, 20, 1, "SIMS.m1_s3.setP('h', this.value, true)")}
+                <div class="ctrl-label" style="margin-top:4px;">Posisi Titik Acuan y = 0</div>
+                <div class="mode-grid three-col">
+                  <button class="mode-btn center ${p.refMode==='floor'?'active':''}" onclick="SIMS.m1_s3.setP('refMode','floor',true)">Lantai</button>
+                  <button class="mode-btn center ${p.refMode==='mid'?'active':''}" onclick="SIMS.m1_s3.setP('refMode','mid',true)">Tengah</button>
+                  <button class="mode-btn center ${p.refMode==='top'?'active':''}" onclick="SIMS.m1_s3.setP('refMode','top',true)">Puncak</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        },
+        setP(k, v, reb = false) {
+          APP.params[k] = (k === "mode" || k === "refMode") ? v : parseFloat(v);
+          if (reb) this.buildMode(); else { this.renderControls(); this.updateConcept(); }
+        },
+        update(dt) {
+          const p = APP.params;
+          if (APP.playing) APP.time += dt;
+          if (p.mode === "fall") {
+            const cyc = (APP.time * 0.75) % 1;
+            const yM = p.h * (1 - cyc * cyc);
+            this.objs.ball.position.set(0, 0.36 + (yM / 20) * 4.2, 0);
+            const v = Math.sqrt(2 * 9.8 * (p.h - yM));
+            document.getElementById("live-badge").innerHTML = `y = ${yM.toFixed(1)} m | v = ${v.toFixed(1)} m/s<br>ΔU_g total = −${(p.m * 9.8 * p.h).toFixed(0)} J`;
+          } else {
+            const cyc = (APP.time * 0.65) % 1;
+            this.objs.ball.position.set(-3.6 + cyc * cyc * 7.2, 0.58, 0);
+            const v = cyc * 10;
+            const K = 0.5 * p.m * v * v;
+            document.getElementById("live-badge").innerHTML = `v = ${v.toFixed(1)} m/s | K = ${K.toFixed(1)} J<br>Teorema: W_ext = ΔK`;
+          }
+        },
+        updateConcept() {
+          const p = APP.params;
+          const refY = this.getRefY();
+          const Ui = p.m * 9.8 * (p.h - refY);
+          const Uf = p.m * 9.8 * (0 - refY);
+          const dU = Uf - Ui;
+          const Kmax = p.m * 9.8 * p.h;
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Sistem Benda–Bumi</span><div class="concept-title">Energi Kinetik &amp; Potensial Gravitasi</div></div>
+            <div class="concept-card tint-green"><p>Energi potensial gravitasi <strong>U_g = m·g·y</strong> adalah milik <strong>sistem Benda–Bumi</strong> (bukan milik benda saja). Meskipun nilai U_i dan U_f berubah (bisa positif atau negatif) saat titik acuan y = 0 digeser, selisih <strong>ΔU_g selalu sama</strong>!</p></div>
+            <div class="formula-box">
+              <div class="formula-row">W_ext = ΔK = ½mv_f² − ½mv_i²</div>
+              <div class="formula-row">ΔU_g = U_f − U_i = (${Uf.toFixed(0)}) − (${Ui.toFixed(0)}) = <span class="formula-highlight">${dU.toFixed(0)} J</span></div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">U Awal (y=${p.h}m)</span><span class="m-val">${Ui.toFixed(0)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">U Akhir (Lantai)</span><span class="m-val">${Uf.toFixed(0)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">ΔU_g (Selisih)</span><span class="m-val">${dU.toFixed(0)} J</span></div>
+              <div class="metric-pill"><span class="m-lbl">K Maks di Dasar</span><span class="m-val">${Kmax.toFixed(0)} J</span></div>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M1.4: GAYA KONSERVATIF VS NONKONSERVATIF ---------------- */
+      m1_s4: {
+        init() {
+          APP.params = { surface: "rough", mu: 0.35, m: 3.0 };
+          setCameraDefault([6.0, 4.9, 8.2], [0, 0.8, 0]);
+          this.buildScene();
+        },
+        buildScene() {
+          clearActiveScene();
+          createStudioFloor(0, 24);
+          const p = APP.params;
+          const table = new THREE.Mesh(
+            new THREE.BoxGeometry(8.8, 0.35, 5.4),
+            new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: p.surface === "rough" ? 0.85 : 0.25 })
+          );
+          table.position.set(0, 0.18, 0);
+          table.receiveShadow = true;
+          addColorBorderline(table, 0x4A2B11);
+          activeGroup.add(table);
+
+          const p1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.04, 0.32), new THREE.MeshStandardMaterial({ color: 0x2E6B9E }));
+          p1.position.set(0, 0.37, 1.0);
+          activeGroup.add(p1);
+
+          const arcCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-2.8, 0.37, 1.0),
+            new THREE.Vector3(-1.98, 0.37, -1.0),
+            new THREE.Vector3(0, 0.37, -1.8),
+            new THREE.Vector3(1.98, 0.37, -1.0),
+            new THREE.Vector3(2.8, 0.37, 1.0)
+          ]);
+          const p2 = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 48, 0.1, 8, false), new THREE.MeshStandardMaterial({ color: 0xD96B43 }));
+          activeGroup.add(p2);
+
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.62), new THREE.MeshStandardMaterial({ color: 0x2E6B9E, roughness: 0.4 }));
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.62), new THREE.MeshStandardMaterial({ color: 0xD96B43, roughness: 0.4 }));
+          b1.castShadow = b2.castShadow = true;
+          addColorBorderline(b1, 0x0D3D4A);
+          addColorBorderline(b2, 0x6E260D);
+          activeGroup.add(b1, b2);
+
+          const heatGlow = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 48, 0.14, 8, false), new THREE.MeshBasicMaterial({ color: 0xFF4500, transparent: true, opacity: p.surface === "rough" ? 0.45 : 0 }));
+          heatGlow.position.y = 0.02;
+          activeGroup.add(heatGlow);
+
+          this.objs = { b1, b2, arcCurve };
+          APP.labels3D = [
+            { text: "Lintasan Biru (d₁ = 5,6 m)", getPos: () => b1.position.clone().add(new THREE.Vector3(0, 0.48, 0)) },
+            { text: "Lintasan Oranye (d₂ = 8,8 m)", getPos: () => b2.position.clone().add(new THREE.Vector3(0, 0.48, 0)) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Animasi</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Jalankan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Jenis Gaya</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.surface==='rough'?'active':''}" onclick="SIMS.m1_s4.setS('rough')">Gesekan (Nonkonservatif)</button>
+                <button class="mode-btn ${p.surface==='smooth'?'active':''}" onclick="SIMS.m1_s4.setS('smooth')">Gravitasi (Konservatif)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${p.surface === "rough" ? sliderHTML("Koefisien Gesek μ_k", p.mu, "", 0.0, 0.6, 0.05, "SIMS.m1_s4.setP('mu', this.value)") : ""}
+              ${sliderHTML("Massa Balok m", p.m, "kg", 1, 10, 0.5, "SIMS.m1_s4.setP('m', this.value)")}
+            </div>
+          `;
+        },
+        setS(s) { APP.params.surface = s; this.buildScene(); },
+        setP(k, v) { APP.params[k] = parseFloat(v); this.renderControls(); this.updateConcept(); },
+        update(dt) {
+          if (APP.playing) APP.time += dt;
+          const t = (APP.time * 0.42) % 1;
+          const { b1, b2, arcCurve } = this.objs;
+          b1.position.set(-2.8 + t * 5.6, 0.6, 1.0);
+          const pt = arcCurve.getPoint(t);
+          b2.position.set(pt.x, 0.6, pt.z);
+          const mu = APP.params.surface === "rough" ? APP.params.mu : 0;
+          const e1 = mu * APP.params.m * 9.8 * 5.6;
+          const e2 = mu * APP.params.m * 9.8 * 8.8;
+          document.getElementById("live-badge").innerHTML = `ΔE_int Lurus = ${e1.toFixed(1)} J<br>ΔE_int Lengkung = ${e2.toFixed(1)} J`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const mu = p.surface === "rough" ? p.mu : 0;
+          const e1 = mu * p.m * 9.8 * 5.6;
+          const e2 = mu * p.m * 9.8 * 8.8;
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">${p.surface==='rough'?'Gaya Nonkonservatif (Gesekan)':'Gaya Konservatif (Gravitasi)'}</span><div class="concept-title">Perbandingan Lintasan Lurus vs Melengkung</div></div>
+            <div class="concept-card tint-amber"><p>Gaya gesek kinetis bersifat <strong>nonkonservatif</strong> karena energi mekanik yang berubah menjadi panas (ΔE_int = f_k · d) bergantung pada panjang lintasan d. Lintasan melengkung (8,8 m) menghasilkan panas lebih besar dibanding lintasan lurus (5,6 m).</p></div>
+            <div class="formula-box">
+              <div class="formula-row">ΔE_int = f_k · d = μ_k · m · g · d</div>
+              <div class="formula-row">Lurus: <span class="formula-highlight">${e1.toFixed(1)} J</span> | Lengkung: <span class="formula-highlight">${e2.toFixed(1)} J</span></div>
+            </div>
+            ${renderBarChartSVG("Panas Gesekan ΔE_int (J)", [
+              { label: "Lurus (5,6m)", val: e1, display: e1.toFixed(1), color: "#2E6B9E" },
+              { label: "Lengkung (8,8m)", val: e2, display: e2.toFixed(1), color: "#D96B43" }
+            ], Math.max(e2, 10))}
+            <div class="concept-card tint-green">
+              <h3>2 Sifat Gaya Konservatif</h3>
+              <ol>
+                <li>Usaha dari A ke B <strong>tidak bergantung bentuk lintasan</strong>.</li>
+                <li>Usaha pada <strong>lintasan tertutup</strong> (A → B → A) selalu 0 J.</li>
+              </ol>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M2.1: SISTEM TERISOLASI & KONSERVASI ENERGI ---------------- */
+      m2_s1: {
+        init() {
+          APP.params = { scen: "popgun", sysMode: "isolated", m: 2.0, h: 3.6, k: 450, x: 0.30, g: 9.8, wExt: 45 };
+          setCameraDefault([5.6, 4.1, 8.2], [0, 2.0, 0]);
+          this.buildScen();
+        },
+        buildScen() {
+          clearActiveScene();
+          createStudioFloor(0, 24);
+          const p = APP.params;
+
+          // Kubah / Kubus Batas Sistem 3D transparan biru-hijau
+          const isIso = p.sysMode === "isolated";
+          const boundGeo = new THREE.BoxGeometry(5.6, 4.9, 3.8);
+          const boundMat = new THREE.MeshPhysicalMaterial({
+            color: isIso ? 0x2B7A62 : 0xD96B43,
+            transparent: true,
+            opacity: 0.12,
+            roughness: 0.1
+          });
+          const boundary = new THREE.Mesh(boundGeo, boundMat);
+          boundary.position.set(0, 2.48, 0);
+          addColorBorderline(boundary, isIso ? 0x2B7A62 : 0xD96B43, 15);
+          activeGroup.add(boundary);
+
+          if (p.scen === "drop") {
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.2, 0.26), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.6 }));
+            tower.position.set(-1.3, 2.1, 0);
+            addColorBorderline(tower, 0x243442);
+            activeGroup.add(tower);
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 24), new THREE.MeshStandardMaterial({ color: 0xD96B43, roughness: 0.3 }));
+            ball.castShadow = true;
+            activeGroup.add(ball);
+            this.objs = { ball };
+            APP.labels3D = [
+              { text: isIso ? "Batas Sistem (Terisolasi: ΔE = 0)" : "Batas Sistem (Tak Terisolasi: ΔE = W_ext)", getPos: () => new THREE.Vector3(2.4, 4.85, 0) },
+              { text: "Bola–Bumi (U_g ↔ K)", getPos: () => ball.position.clone().add(new THREE.Vector3(0.5, 0.35, 0)) }
+            ];
+          } else if (p.scen === "popgun") {
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.8, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: 0x2E6B9E, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+            tube.position.set(0, 0.9, 0);
+            activeGroup.add(tube);
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), new THREE.MeshStandardMaterial({ color: 0xD99B26, metalness: 0.7 }));
+            ball.castShadow = true;
+            activeGroup.add(ball);
+            this.objs = { ball };
+            APP.labels3D = [
+              { text: isIso ? "Batas Sistem (Tertutup / Terisolasi)" : "Batas Sistem (Ada Kerja Luar W_ext)", getPos: () => new THREE.Vector3(2.4, 4.85, 0) },
+              { text: "Proyektil (U_s → K → U_g)", getPos: () => ball.position.clone().add(new THREE.Vector3(0.5, 0.35, 0)) },
+              { text: "Peluncur Pegas Vertikal", getPos: () => new THREE.Vector3(0.7, 0.9, 0) }
+            ];
+          } else {
+            // Lintasan Lengkung / Roller Coaster Tanpa Gesekan
+            const pts = [];
+            for (let i = -20; i <= 20; i++) {
+              const x = (i / 20) * 2.3;
+              const y = 0.5 + (x * x) * 0.62;
+              pts.push(new THREE.Vector3(x, y, 0));
+            }
+            const curve = new THREE.CatmullRomCurve3(pts);
+            const track = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.09, 10, false), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.7 }));
+            activeGroup.add(track);
+
+            const cart = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), new THREE.MeshStandardMaterial({ color: 0x2E6B9E, roughness: 0.3 }));
+            cart.castShadow = true;
+            activeGroup.add(cart);
+            this.objs = { cart };
+            APP.labels3D = [
+              { text: isIso ? "Batas Sistem (Tertutup / Terisolasi)" : "Batas Sistem (Tak Terisolasi)", getPos: () => new THREE.Vector3(2.4, 4.85, 0) },
+              { text: "Lintasan Lengkung Licin (U_g ↔ K)", getPos: () => cart.position.clone().add(new THREE.Vector3(0, 0.55, 0)) }
+            ];
+          }
+          this.renderControls();
+          this.updateConcept(0, 0, 0, 100);
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Animasi</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Jalankan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">3 Skenario Konservasi Energi</div>
+              <div class="mode-grid">
+                <button class="mode-btn ${p.scen==='drop'?'active':''}" onclick="SIMS.m2_s1.setP('scen','drop',true)">A. Jatuh Bebas (Bola–Bumi)</button>
+                <button class="mode-btn ${p.scen==='popgun'?'active':''}" onclick="SIMS.m2_s1.setP('scen','popgun',true)">B. Peluncur Pegas (U_s → K → U_g)</button>
+                <button class="mode-btn ${p.scen==='coaster'?'active':''}" onclick="SIMS.m2_s1.setP('scen','coaster',true)">C. Lintasan Lengkung Licin (U_g ↔ K)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Perbandingan Mode Sistem</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.sysMode==='isolated'?'active':''}" onclick="SIMS.m2_s1.setP('sysMode','isolated',true)">Terisolasi (ΔE=0)</button>
+                <button class="mode-btn ${p.sysMode==='nonisolated'?'active':''}" onclick="SIMS.m2_s1.setP('sysMode','nonisolated',true)">Tak Terisolasi (+W)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Massa m", p.m, "kg", 0.5, 8.0, 0.5, "SIMS.m2_s1.setP('m',this.value)")}
+              ${p.scen === "popgun"
+                ? sliderHTML("Konstanta Pegas k", p.k, "N/m", 200, 900, 25, "SIMS.m2_s1.setP('k',this.value)") +
+                  sliderHTML("Kompresi Awal x", p.x, "m", 0.15, 0.45, 0.02, "SIMS.m2_s1.setP('x',this.value)")
+                : sliderHTML("Ketinggian Awal h", p.h, "m", 1.5, 4.0, 0.1, "SIMS.m2_s1.setP('h',this.value)")}
+              ${sliderHTML("Gravitasi g", p.g, "m/s²", 1.6, 15.0, 0.2, "SIMS.m2_s1.setP('g',this.value)")}
+            </div>
+          `;
+        },
+        setP(k, v, reb = false) {
+          APP.params[k] = (k === "scen" || k === "sysMode") ? v : parseFloat(v);
+          if (reb) this.buildScen(); else { this.renderControls(); }
+        },
+        update(dt) {
+          const p = APP.params;
+          if (APP.playing) APP.time += dt;
+          const extraW = p.sysMode === "nonisolated" ? p.wExt * (0.5 + 0.5 * Math.sin(APP.time * 1.4)) : 0;
+          let K = 0, Ug = 0, Us = 0, Etot = 1;
+
+          if (p.scen === "drop") {
+            const cyc = (APP.time * 0.7) % 1;
+            const y = p.h * (1 - cyc * cyc);
+            this.objs.ball.position.set(0, 0.35 + y, 0);
+            Ug = p.m * p.g * y;
+            Etot = p.m * p.g * p.h + extraW;
+            K = Math.max(0, Etot - Ug);
+          } else if (p.scen === "popgun") {
+            const Ebase = 0.5 * p.k * p.x * p.x;
+            Etot = Ebase + extraW;
+            const phase = (APP.time * 0.7) % 2;
+            if (phase < 0.4) {
+              const c = 1 - phase / 0.4;
+              Us = Ebase * c * c;
+              K = Math.max(0, Etot - Us);
+              this.objs.ball.position.set(0, 0.55 + (1 - c) * 0.6, 0);
+            } else {
+              const flight = Math.sin(((phase - 0.4) / 1.6) * Math.PI);
+              const hMax = Math.min(3.5, Etot / Math.max(1, p.m * p.g));
+              const y = flight * hMax;
+              this.objs.ball.position.set(0, 1.15 + y, 0);
+              Ug = Math.min(Etot, p.m * p.g * y);
+              K = Math.max(0, Etot - Ug);
+            }
+          } else {
+            const xPos = 2.1 * Math.cos(APP.time * 1.9);
+            const yPos = 0.5 + (xPos * xPos) * 0.62;
+            this.objs.cart.position.set(xPos, yPos + 0.32, 0);
+            const hMax = (2.1 * 2.1) * 0.62;
+            Etot = p.m * p.g * hMax + extraW;
+            Ug = p.m * p.g * (yPos - 0.5);
+            K = Math.max(0, Etot - Ug);
+          }
+
+          document.getElementById("live-badge").innerHTML =
+            `${p.sysMode === "isolated" ? "TERISOLASI (ΔE = 0)" : "TAK TERISOLASI (+W_ext)"}<br>K=${K.toFixed(0)}J | U_g=${Ug.toFixed(0)}J | E_tot=${Etot.toFixed(0)}J`;
+          if (Math.floor(APP.time * 10) % 3 === 0) this.updateConcept(K, Ug, Us, Etot);
+        },
+        updateConcept(K, Ug, Us, Etot) {
+          const isIso = APP.params.sysMode === "isolated";
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">${isIso ? "Sistem Terisolasi (ΔE = 0)" : "Sistem Tak Terisolasi (ΔE = W_ext)"}</span><div class="concept-title">Sistem Terisolasi &amp; Konservasi Energi</div></div>
+            <div class="concept-card tint-blue">
+              <h3>1. Sistem, Lingkungan &amp; Batas Sistem</h3>
+              <p><strong>Sistem</strong> adalah objek/kumpulan objek yang diamati (misalnya Bola–Pegas–Bumi), dipisahkan dari <strong>Lingkungan</strong> oleh <strong>Batas Sistem</strong> (kotak transparan 3D di canvas).</p>
+            </div>
+            <div class="concept-card tint-green">
+              <h3>2. Apa Itu Sistem Terisolasi?</h3>
+              <p>Pada <strong>Sistem Terisolasi</strong>, tidak ada energi yang masuk maupun keluar melintasi batas sistem dengan mekanisme apa pun (<strong>ΣT = 0</strong>), sehingga energi total sistem selalu konstan (<strong>ΔE_sistem = 0</strong>).</p>
+            </div>
+            <div class="formula-box">
+              <div class="formula-row"><strong>Konservasi Energi Mekanik (Tanpa Gesekan):</strong></div>
+              <div class="formula-row">ΔK + ΔU = 0 &nbsp;⇒&nbsp; K_f + U_f = K_i + U_i</div>
+              <div class="formula-row"><strong>Dengan Gaya Gesek (Nonkonservatif):</strong></div>
+              <div class="formula-row">ΔK + ΔU + ΔE_int = 0</div>
+              <div class="formula-sub">Jika sistem <em>tak terisolasi</em>: ΔE_sistem = ΣT (energi melintasi batas lewat usaha W, kalor Q, gelombang, materi, listrik, atau radiasi).</div>
+            </div>
+            ${renderBarChartSVG("Diagram Batang Energi (J) — Real-Time", [
+              { label: "K", val: K, display: K.toFixed(0), color: "#2E6B9E" },
+              { label: "U_g", val: Ug, display: Ug.toFixed(0), color: "#D99B26" },
+              { label: "U_s", val: Us, display: Us.toFixed(0), color: "#D96B43" },
+              { label: "E_tot", val: Etot, display: Etot.toFixed(0), color: "#2B7A62" }
+            ], Math.max(Etot, 15))}
+            <div class="concept-card tint-amber">
+              <h3>3. Inti Hukum Konservasi</h3>
+              <p>Energi tidak dapat diciptakan atau dimusnahkan—hanya bertransformasi bentuk (misalnya U_s → K → U_g). Perhatikan batang <strong>E_tot</strong> yang tingginya tetap konstan saat mode Terisolasi aktif!</p>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M2.2: GESEKAN KINETIS & PERUBAHAN ENERGI MEKANIK ---------------- */
+      m2_s2: {
+        init() {
+          APP.params = { theta: 28, mu: 0.28, m: 4.0, len: 4.4, s: 0 };
+          setCameraDefault([5.6, 4.2, 8.2], [0.5, 1.0, 0]);
+          this.buildScene();
+        },
+        buildScene() {
+          clearActiveScene();
+          createStudioFloor(0, 24);
+          const p = APP.params;
+          const rad = p.theta * Math.PI / 180;
+          const ramp = new THREE.Mesh(new THREE.BoxGeometry(p.len, 0.2, 1.6), new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.78 }));
+          ramp.rotation.z = -rad;
+          ramp.position.set(-2.0, Math.sin(rad) * p.len * 0.5, 0);
+          addColorBorderline(ramp, 0x4A2B11);
+          activeGroup.add(ramp);
+
+          const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.85), new THREE.MeshStandardMaterial({ color: 0xD96B43, roughness: 0.65 }));
+          crate.castShadow = true;
+          addColorBorderline(crate, 0x5E200B);
+          activeGroup.add(crate);
+
+          const glow = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.09, 0.92), new THREE.MeshBasicMaterial({ color: 0xFF4500, transparent: true, opacity: 0.0 }));
+          activeGroup.add(glow);
+
+          this.objs = { crate, glow };
+          APP.labels3D = [
+            { text: "Peti Kayu", getPos: () => crate.position.clone().add(new THREE.Vector3(0, 0.5, 0)) },
+            { text: "Panas Gesekan (ΔE_int = f_k·d)", getPos: () => glow.position.clone().add(new THREE.Vector3(0, -0.1, 0.5)) }
+          ];
+          this.renderControls();
+          this.updateConcept(0, 0, 0, 100);
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Kontrol Animasi</div>
+              <div class="play-row">
+                <button class="btn-primary" onclick="togglePlay()">${APP.playing ? "⏸ Jeda" : "▶ Jalankan"}</button>
+                <button class="btn-secondary" onclick="resetCurrentSim()">↺ Reset</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Sudut Kemiringan θ", p.theta, "°", 15, 45, 1, "SIMS.m2_s2.setP('theta', this.value)")}
+              ${sliderHTML("Koefisien Gesek μ_k", p.mu, "", 0.0, 0.50, 0.02, "SIMS.m2_s2.setP('mu', this.value)")}
+              ${sliderHTML("Massa Peti m", p.m, "kg", 1, 10, 0.5, "SIMS.m2_s2.setP('m', this.value)")}
+              ${sliderHTML("Panjang Bidang", p.len, "m", 3.0, 5.5, 0.2, "SIMS.m2_s2.setP('len', this.value)")}
+            </div>
+          `;
+        },
+        setP(k, v) { APP.params[k] = parseFloat(v); this.buildScene(); },
+        update(dt) {
+          const p = APP.params;
+          const rad = p.theta * Math.PI / 180;
+          const h0 = Math.sin(rad) * p.len;
+          if (APP.playing) { p.s += dt * 1.8; if (p.s > p.len + 3.8) p.s = 0; }
+          const { crate, glow } = this.objs;
+          let y = 0.36, x = 0;
+          if (p.s <= p.len) {
+            x = -2.0 - Math.cos(rad) * p.len * 0.5 + Math.cos(rad) * p.s;
+            y = h0 * (1 - p.s / p.len) + 0.42;
+            crate.rotation.z = -rad;
+          } else {
+            x = -2.0 + Math.cos(rad) * p.len * 0.5 + (p.s - p.len);
+            crate.rotation.z = 0;
+          }
+          crate.position.set(x, y, 0);
+          glow.position.set(x, y - 0.34, 0);
+          glow.rotation.z = crate.rotation.z;
+
+          const E0 = p.m * 9.8 * h0;
+          const Ug = p.m * 9.8 * Math.max(0, y - 0.36);
+          const Eint = Math.min(E0, p.mu * p.m * 9.8 * p.s * 0.85);
+          const K = Math.max(0, E0 - Ug - Eint);
+          glow.material.opacity = Math.min(0.75, (Eint / Math.max(1, E0)) * 0.9);
+          document.getElementById("live-badge").innerHTML = `K=${K.toFixed(0)} J | U_g=${Ug.toFixed(0)} J<br>E_int (Panas) = ${Eint.toFixed(0)} J`;
+          if (Math.floor(APP.time * 8) % 3 === 0) this.updateConcept(K, Ug, Eint, E0);
+        },
+        updateConcept(K, Ug, Eint, E0) {
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Gaya Nonkonservatif</span><div class="concept-title">Gesekan Kinetis &amp; Perubahan Energi Mekanik</div></div>
+            <div class="formula-box">
+              <div class="formula-row">ΔK + ΔU_g + ΔE_int = 0</div>
+              <div class="formula-row">ΔE_int = f_k · d = μ_k · n · d</div>
+            </div>
+            <div class="concept-card tint-amber"><p>Semakin landai sudut kemiringan θ, lintasan d semakin panjang sehingga lebih banyak energi mekanik yang berubah menjadi energi dalam/panas (ΔE_int) dan kecepatan akhir peti di dasar lebih kecil.</p></div>
+            ${renderBarChartSVG("Diagram 4 Batang Energi (J)", [
+              { label: "K", val: K, display: K.toFixed(0), color: "#2E6B9E" },
+              { label: "U_g", val: Ug, display: Ug.toFixed(0), color: "#D99B26" },
+              { label: "E_int", val: Eint, display: Eint.toFixed(0), color: "#D45044" },
+              { label: "E_tot", val: E0, display: E0.toFixed(0), color: "#2B7A62" }
+            ], Math.max(E0, 10))}
+          `;
+        }
+      },
+
+      /* ---------------- M2.3: DAYA MEKANIK & ENERGI LISTRIK ---------------- */
+      m2_s3: {
+        init() {
+          APP.params = { mode: "const", M: 1600, v: 3.0, a: 1.0, f: 2000, hours: 4, y: 0.85 };
+          setCameraDefault([5.6, 4.2, 8.2], [0, 2.6, 0]);
+          createStudioFloor(0, 22);
+
+          for (const [cx, cz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) {
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.6, 0.14), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.7 }));
+            col.position.set(cx, 2.8, cz);
+            addColorBorderline(col, 0x243442);
+            activeGroup.add(col);
+          }
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.35, 24), new THREE.MeshStandardMaterial({ color: 0x2E6B9E, metalness: 0.6 }));
+          wheel.rotation.x = Math.PI / 2;
+          wheel.position.set(0, 5.6, 0);
+          addColorBorderline(wheel, 0x0D3D4A);
+          activeGroup.add(wheel);
+
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 1.7), new THREE.MeshPhysicalMaterial({ color: 0xE1EFFA, transparent: true, opacity: 0.55 }));
+          cabin.position.set(0, 1.0, 0);
+          addColorBorderline(cabin, 0x2E6B9E, 15);
+          activeGroup.add(cabin);
+
+          const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x3E4C59, metalness: 0.8 }));
+          cable.position.set(0, 3.6, 0);
+          activeGroup.add(cable);
+
+          this.objs = { wheel, cabin, cable };
+          APP.labels3D = [
+            { text: "Motor Listrik & Katrol", getPos: () => new THREE.Vector3(0, 6.0, 0) },
+            { text: "Kabin Lift (M)", getPos: () => cabin.position.clone().add(new THREE.Vector3(0.95, 0.3, 0)) },
+            { text: "Tegangan Kabel T", getPos: () => new THREE.Vector3(0, (cabin.position.y + 5.6) / 2, 0.2) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Mode Gerak Lift</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.mode==='const'?'active':''}" onclick="SIMS.m2_s3.setP('mode','const')">v Konstan (a=0)</button>
+                <button class="mode-btn ${p.mode==='accel'?'active':''}" onclick="SIMS.m2_s3.setP('mode','accel')">Dipercepat (a>0)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Massa Total M", p.M, "kg", 800, 2500, 100, "SIMS.m2_s3.setP('M',this.value)")}
+              ${sliderHTML("Kecepatan v", p.v, "m/s", 1.0, 6.0, 0.2, "SIMS.m2_s3.setP('v',this.value)")}
+              ${p.mode === "accel" ? sliderHTML("Percepatan a", p.a, "m/s²", 0.2, 2.5, 0.1, "SIMS.m2_s3.setP('a',this.value)") : ""}
+              ${sliderHTML("Gesekan Rel f", p.f, "N", 1000, 6000, 200, "SIMS.m2_s3.setP('f',this.value)")}
+              ${sliderHTML("Durasi Operasi", p.hours, "jam", 1, 12, 1, "SIMS.m2_s3.setP('hours',this.value)")}
+            </div>
+          `;
+        },
+        setP(k, v) { APP.params[k] = k === "mode" ? v : parseFloat(v); this.renderControls(); this.updateConcept(); },
+        update(dt) {
+          const p = APP.params;
+          if (APP.playing) {
+            p.y += dt * p.v * 0.32;
+            if (p.y > 4.4) p.y = 0.85;
+            this.objs.wheel.rotation.y += dt * p.v * 1.4;
+          }
+          this.objs.cabin.position.y = p.y;
+          const cableLen = Math.max(0.2, 5.6 - (p.y + 0.75));
+          this.objs.cable.scale.y = cableLen / 4.5;
+          this.objs.cable.position.y = p.y + 0.75 + cableLen / 2;
+
+          const T = p.M * (9.8 + (p.mode === "accel" ? p.a : 0)) + p.f;
+          const P = T * p.v;
+          document.getElementById("live-badge").innerHTML = `Daya P = ${(P / 1000).toFixed(1)} kW (${(P / 746).toFixed(1)} hp)<br>Energi ${p.hours} jam = ${((P / 1000) * p.hours).toFixed(1)} kWh`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const T = p.M * (9.8 + (p.mode === "accel" ? p.a : 0)) + p.f;
+          const P = T * p.v;
+          const kW = P / 1000;
+          const kWh = kW * p.hours;
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Daya Mekanik &amp; Listrik</span><div class="concept-title">Laju Transfer Energi &amp; Satuan kWh</div></div>
+            <div class="formula-box">
+              <div class="formula-row">P = dE/dt = W/Δt = F⃗ · v⃗</div>
+              <div class="formula-row">T = M·(g + a) + f = <span class="formula-highlight">${T.toFixed(0)} N</span></div>
+              <div class="formula-row">P = T · v = <span class="formula-highlight">${kW.toFixed(2)} kW</span> (${(P / 746).toFixed(1)} hp)</div>
+              <div class="formula-sub">1 hp = 746 W | 1 kWh = 3,6 × 10⁶ J (satuan ENERGI listrik).</div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">Daya (Watt)</span><span class="m-val">${P.toFixed(0)} W</span></div>
+              <div class="metric-pill"><span class="m-lbl">Energi (${p.hours} jam)</span><span class="m-val">${kWh.toFixed(1)} kWh</span></div>
+            </div>
+          `;
+        }
+      },
+
+      /* ---------------- M3.1: PEMBANGKIT ENERGI TERBARUKAN (5 JENIS DETAIL TERSAMBUNG) ---------------- */
+      m3_s1: {
+        init() {
+          APP.params = {
+            plant: "plta",
+            head: 35, debit: 3.5, eff: 85,
+            wind: 11, radius: 32, pitch: 10,
+            irrad: 850, cloud: 15, tilt: 22,
+            tempRes: 240, steamFlow: 65, pressSep: 12,
+            waveH: 2.5, period: 7, tide: 2.0
+          };
+          setCameraDefault([7.0, 4.8, 9.2], [0.2, 1.5, 0]);
+          this.buildPlant();
+        },
+        addConnectedHouse(x, y, z, polePos) {
+          const grp = new THREE.Group();
+          grp.position.set(x, y, z);
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.95), new THREE.MeshStandardMaterial({ color: 0xEAD2B5, roughness: 0.7 }));
+          body.position.y = 0.42;
+          addColorBorderline(body, 0x6E5535);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.58, 4), new THREE.MeshStandardMaterial({ color: 0xB84A2C, roughness: 0.65 }));
+          roof.position.y = 1.12; roof.rotation.y = Math.PI / 4;
+          addColorBorderline(roof, 0x5C2010);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.05), new THREE.MeshStandardMaterial({ color: 0xFFE066, emissive: 0xFFC107, emissiveIntensity: 0.8 }));
+          win.position.set(0, 0.45, 0.48);
+          grp.add(body, roof, win);
+          activeGroup.add(grp);
+
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 10), new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.6 }));
+          pole.position.set(polePos.x, 1.1, polePos.z);
+          activeGroup.add(pole);
+          activeGroup.add(createCatenaryCable(new THREE.Vector3(polePos.x, 2.15, polePos.z), new THREE.Vector3(x, 1.35, z), 0.25));
+          return win;
+        },
+        buildPlant() {
+          clearActiveScene();
+          createStudioFloor(0, 26);
+          const p = APP.params;
+          this.anim = { rotors: [], particles: [], houseWin: null };
+          const steelMat = new THREE.MeshStandardMaterial({ map: TEX.steel, metalness: 0.7, roughness: 0.3 });
+
+          if (p.plant === "plta") {
+            const damH = 1.8 + (p.head / 60) * 1.6;
+            const dam = new THREE.Mesh(new THREE.BoxGeometry(2.0, damH, 2.8), new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.85 }));
+            dam.position.set(-3.4, damH / 2, 0);
+            addColorBorderline(dam, 0x5B5246);
+            activeGroup.add(dam);
+
+            const water = new THREE.Mesh(new THREE.BoxGeometry(2.1, damH - 0.15, 2.65), new THREE.MeshStandardMaterial({ map: TEX.ocean, roughness: 0.2 }));
+            water.position.set(-3.55, (damH - 0.15) / 2, 0);
+            activeGroup.add(water);
+
+            const pStart = new THREE.Vector3(-2.4, damH * 0.72, 0);
+            const pEnd = new THREE.Vector3(0.0, 0.85, 0);
+            activeGroup.add(createConnectedPipe(pStart, pEnd, 0.22, new THREE.MeshPhysicalMaterial({ color: 0x29B6F6, transparent: true, opacity: 0.55 }), true));
+            activeGroup.add(createElbowJoint(pEnd, 0.22, steelMat));
+
+            const turbine = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.12, 10, 14), new THREE.MeshStandardMaterial({ color: 0x2E6B9E, metalness: 0.65 }));
+            turbine.position.set(0.0, 0.85, 0);
+            addColorBorderline(turbine, 0x0D3D4A);
+            activeGroup.add(turbine);
+            this.anim.rotors.push({ mesh: turbine, axis: "z", mult: 1 });
+
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(0.0, 0.85, 0), new THREE.Vector3(1.4, 0.85, 0), 0.08, steelMat, false));
+
+            const gen = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.95, 20, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xD96B43, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
+            gen.rotation.z = Math.PI / 2; gen.position.set(1.4, 0.85, 0);
+            activeGroup.add(gen);
+            const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0xD99B26, metalness: 0.7 }));
+            rotor.position.set(1.4, 0.85, 0);
+            activeGroup.add(rotor);
+            this.anim.rotors.push({ mesh: rotor, axis: "x", mult: 1.5 });
+
+            const trafo = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.65), new THREE.MeshStandardMaterial({ color: 0x6C7A86, metalness: 0.5 }));
+            trafo.position.set(2.3, 0.42, 0);
+            addColorBorderline(trafo, 0x243442);
+            activeGroup.add(trafo);
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(1.85, 1.1, 0), new THREE.Vector3(2.3, 0.85, 0), 0.1));
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(2.3, 0.85, 0), new THREE.Vector3(3.0, 2.15, 0), 0.2));
+
+            for (let i = 0; i < 8; i++) {
+              const pt = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38BDF8 }));
+              activeGroup.add(pt);
+              this.anim.particles.push({ mesh: pt, p1: pStart, p2: pEnd });
+            }
+            this.anim.houseWin = this.addConnectedHouse(4.2, 0, 0, { x: 3.0, z: 0 });
+            APP.labels3D = [
+              { text: `Waduk & Bendungan (Head ${p.head}m)`, getPos: () => new THREE.Vector3(-3.4, damH + 0.3, 0) },
+              { text: "Pipa Pesat Berflensa", getPos: () => new THREE.Vector3(-1.2, damH * 0.5, 0) },
+              { text: "Turbin → Poros → Generator", getPos: () => new THREE.Vector3(0.7, 1.55, 0) },
+              { text: "Rumah Desa Terlistriki", getPos: () => new THREE.Vector3(4.2, 1.6, 0) }
+            ];
+          } else if (p.plant === "pltb") {
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.35, 8), new THREE.MeshStandardMaterial({ map: TEX.concrete }));
+            base.position.set(-0.6, 0.18, 0);
+            addColorBorderline(base, 0x5B5246);
+            activeGroup.add(base);
+
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 3.6, 18), new THREE.MeshStandardMaterial({ color: 0xF5F1E8, roughness: 0.35 }));
+            mast.position.set(-0.6, 2.0, 0);
+            addColorBorderline(mast, 0x7A7368);
+            activeGroup.add(mast);
+
+            const nacelle = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.85, 0.9), new THREE.MeshPhysicalMaterial({ color: 0xE1EFFA, transparent: true, opacity: 0.35 }));
+            nacelle.position.set(0.0, 3.85, 0);
+            addColorBorderline(nacelle, 0x2E6B9E);
+            activeGroup.add(nacelle);
+
+            const g1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xD99B26, metalness: 0.7 }));
+            g1.rotation.z = Math.PI / 2; g1.position.set(-0.15, 3.85, 0);
+            const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0xD96B43, metalness: 0.7 }));
+            g2.rotation.z = Math.PI / 2; g2.position.set(0.45, 3.85, 0);
+            activeGroup.add(g1, g2);
+            this.anim.rotors.push({ mesh: g1, axis: "x", mult: 1 }, { mesh: g2, axis: "x", mult: -3.0 });
+
+            const hub = new THREE.Group();
+            hub.position.set(-1.0, 3.85, 0);
+            const bLen = 1.0 + (p.radius / 50) * 1.1;
+            for (let b = 0; b < 3; b++) {
+              const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, bLen, 0.18), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3 }));
+              blade.position.y = bLen / 2;
+              blade.rotation.y = (p.pitch * Math.PI) / 180;
+              const piv = new THREE.Group();
+              piv.rotation.x = (b * Math.PI * 2) / 3;
+              piv.add(blade);
+              hub.add(piv);
+            }
+            activeGroup.add(hub);
+            this.anim.rotors.push({ mesh: hub, axis: "x", mult: 1 });
+
+            const gardu = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.7), new THREE.MeshStandardMaterial({ color: 0x6C7A86 }));
+            gardu.position.set(1.2, 0.42, 0);
+            activeGroup.add(gardu);
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-0.3, 0.25, 0), new THREE.Vector3(0.8, 0.25, 0), 0.06, steelMat, false));
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(1.2, 0.85, 0), new THREE.Vector3(2.4, 2.15, 0), 0.2));
+            this.anim.houseWin = this.addConnectedHouse(3.7, 0, 0, { x: 2.4, z: 0 });
+
+            for (let i = 0; i < 6; i++) {
+              const w = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: 0x38BDF8 }));
+              w.position.set(-3.8, 2.6 + i * 0.42, (i % 2 - 0.5) * 0.8);
+              activeGroup.add(w);
+              this.anim.particles.push(w);
+            }
+            APP.labels3D = [
+              { text: `3 Bilah (R=${p.radius}m, Pitch=${p.pitch}°)`, getPos: () => new THREE.Vector3(-1.0, 3.85 + bLen, 0) },
+              { text: "Nacelle Cutaway: Gearbox & Generator", getPos: () => new THREE.Vector3(0.1, 4.45, 0) },
+              { text: "Gardu & Rumah Warga", getPos: () => new THREE.Vector3(3.7, 1.6, 0) }
+            ];
+          } else if (p.plant === "plts") {
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.1, 12), steelMat);
+            stand.position.set(-1.7, 0.55, 0);
+            activeGroup.add(stand);
+
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, 1.5), new THREE.MeshStandardMaterial({ map: TEX.solar, roughness: 0.2, metalness: 0.5 }));
+            panel.position.set(-1.7, 1.15, 0);
+            panel.rotation.x = (p.tilt * Math.PI) / 180;
+            addColorBorderline(panel, 0x0B2447);
+            activeGroup.add(panel);
+
+            const inv = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 0.7), new THREE.MeshStandardMaterial({ color: 0x2E6B9E }));
+            inv.position.set(0.5, 0.45, 0);
+            addColorBorderline(inv, 0x0D3D4A);
+            activeGroup.add(inv);
+
+            const batt = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.7), new THREE.MeshStandardMaterial({ color: 0x2B7A62 }));
+            batt.position.set(1.7, 0.48, 0);
+            addColorBorderline(batt, 0x10422D);
+            activeGroup.add(batt);
+
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-1.7, 0.4, 0), new THREE.Vector3(0.1, 0.4, 0), 0.045, new THREE.MeshStandardMaterial({ color: 0xD45044 }), false));
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(0.92, 0.45, 0), new THREE.Vector3(1.32, 0.45, 0), 0.045, steelMat, false));
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(1.7, 0.95, 0), new THREE.Vector3(2.6, 2.15, 0), 0.2));
+
+            const sun = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 20), new THREE.MeshBasicMaterial({ color: 0xF7B733 }));
+            sun.position.set(-2.8, 4.2, -1.6);
+            activeGroup.add(sun);
+
+            const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), new THREE.MeshStandardMaterial({ color: 0xF4F7FA, transparent: true, opacity: p.cloud / 100 }));
+            cloud.scale.set(1.8, 0.65, 1.0); cloud.position.set(-1.7, 3.1, -0.5);
+            activeGroup.add(cloud);
+
+            for (let i = 0; i < 6; i++) {
+              const ph = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFFD700 }));
+              activeGroup.add(ph);
+              this.anim.particles.push(ph);
+            }
+            this.anim.houseWin = this.addConnectedHouse(3.8, 0, 0, { x: 2.6, z: 0 });
+            APP.labels3D = [
+              { text: `Panel Silikon N-P (Miring ${p.tilt}°)`, getPos: () => new THREE.Vector3(-1.7, 1.8, 0) },
+              { text: "Inverter DC→AC & Baterai", getPos: () => new THREE.Vector3(1.1, 1.15, 0) },
+              { text: "Rumah Modern", getPos: () => new THREE.Vector3(3.8, 1.6, 0) }
+            ];
+          } else if (p.plant === "pltp") {
+            const geo = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.2, 3.2), new THREE.MeshStandardMaterial({ map: TEX.geology, roughness: 0.85 }));
+            geo.position.set(-0.4, -1.1, 0);
+            addColorBorderline(geo, 0x5B5246);
+            activeGroup.add(geo);
+
+            const pProdTop = new THREE.Vector3(-2.6, 1.4, 0);
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-2.6, -1.6, 0), pProdTop, 0.14, new THREE.MeshStandardMaterial({ color: 0xD45044, metalness: 0.5 }), true));
+
+            const sep = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.5, 18), steelMat);
+            sep.position.set(-2.6, 1.1, 0);
+            addColorBorderline(sep, 0x243442);
+            activeGroup.add(sep);
+
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-2.6, 1.85, 0), new THREE.Vector3(-0.7, 1.85, 0), 0.11, steelMat, true));
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-0.7, 1.85, 0), new THREE.Vector3(-0.7, 1.1, 0), 0.11, steelMat, true));
+
+            const turb = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0x2B7A62, metalness: 0.55 }));
+            turb.rotation.z = Math.PI / 2; turb.position.set(-0.7, 1.1, 0);
+            addColorBorderline(turb, 0x10422D);
+            activeGroup.add(turb);
+            this.anim.rotors.push({ mesh: turb, axis: "x", mult: 1.6 });
+
+            const cool = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.88, 2.1, 20), new THREE.MeshStandardMaterial({ color: 0xDFD6C5, roughness: 0.75 }));
+            cool.position.set(1.2, 1.05, 0);
+            addColorBorderline(cool, 0x7A6F5D);
+            activeGroup.add(cool);
+
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(-0.2, 1.1, 0), new THREE.Vector3(0.5, 1.1, 0), 0.1, steelMat, true));
+            activeGroup.add(createConnectedPipe(new THREE.Vector3(1.2, 0.2, 0), new THREE.Vector3(1.2, -1.6, 0), 0.13, new THREE.MeshStandardMaterial({ color: 0x2E6B9E, metalness: 0.5 }), true));
+
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(-0.7, 1.55, 0), new THREE.Vector3(2.6, 2.15, 0), 0.25));
+            this.anim.houseWin = this.addConnectedHouse(3.9, 0, 0, { x: 2.6, z: 0 });
+
+            for (let i = 0; i < 6; i++) {
+              const st = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.7 }));
+              activeGroup.add(st);
+              this.anim.particles.push(st);
+            }
+            APP.labels3D = [
+              { text: `Reservoir (${p.tempRes}°C) & Magma`, getPos: () => new THREE.Vector3(-2.6, -1.2, 1.6) },
+              { text: "Separator & Turbin Uap", getPos: () => new THREE.Vector3(-1.4, 2.1, 0) },
+              { text: "Menara Pendingin & Sumur Injeksi", getPos: () => new THREE.Vector3(1.2, 2.35, 0) }
+            ];
+          } else {
+            const waveGeo = new THREE.PlaneGeometry(5.6, 3.2, 24, 12);
+            const ocean = new THREE.Mesh(waveGeo, new THREE.MeshStandardMaterial({ map: TEX.ocean, roughness: 0.22, side: THREE.DoubleSide }));
+            ocean.rotation.x = -Math.PI / 2; ocean.position.set(-1.3, 0.85, 0);
+            activeGroup.add(ocean);
+            this.anim.oceanGeo = waveGeo;
+
+            const owc = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.3, 1.6), new THREE.MeshPhysicalMaterial({ color: 0xC6BEB0, transparent: true, opacity: 0.45 }));
+            owc.position.set(1.5, 1.15, 0);
+            addColorBorderline(owc, 0x5B5246);
+            activeGroup.add(owc);
+
+            const wells = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 8, 14), new THREE.MeshStandardMaterial({ color: 0xD99B26, metalness: 0.6 }));
+            wells.rotation.x = Math.PI / 2; wells.position.set(1.5, 2.45, 0);
+            activeGroup.add(wells);
+            this.anim.rotors.push({ mesh: wells, axis: "y", mult: 1.4 });
+
+            activeGroup.add(createCatenaryCable(new THREE.Vector3(1.5, 2.45, 0), new THREE.Vector3(2.8, 2.15, 0), 0.2));
+            this.anim.houseWin = this.addConnectedHouse(4.0, 0, 0, { x: 2.8, z: 0 });
+            APP.labels3D = [
+              { text: `Gelombang Laut Biru (H=${p.waveH}m)`, getPos: () => new THREE.Vector3(-1.5, 1.35, 0) },
+              { text: "Ruang OWC & Turbin Wells", getPos: () => new THREE.Vector3(1.5, 2.85, 0) },
+              { text: "Rumah Pesisir", getPos: () => new THREE.Vector3(4.0, 1.6, 0) }
+            ];
+          }
+          this.renderControls();
+          this.updateConcept();
+        },
+        calcPowerMW() {
+          const p = APP.params;
+          if (p.plant === "plta") return (1000 * 9.8 * p.head * p.debit * (p.eff / 100)) / 1e6;
+          if (p.plant === "pltb") return (0.5 * 1.225 * Math.PI * p.radius * p.radius * Math.pow(p.wind, 3) * 0.4 * Math.cos((p.pitch * Math.PI) / 180)) / 1e6;
+          if (p.plant === "plts") return (p.irrad * (1 - p.cloud / 115) * 45 * 0.2 * Math.cos(((p.tilt - 15) * Math.PI) / 180)) / 1e6;
+          if (p.plant === "pltp") return ((p.tempRes - 100) * (p.steamFlow / 100) * (p.pressSep / 12) * 0.08);
+          return (p.waveH * p.waveH * p.period * 0.035 + p.tide * 0.25);
+        },
+        renderControls() {
+          const p = APP.params;
+          let sliders = "";
+          if (p.plant === "plta") {
+            sliders = sliderHTML("Tinggi Jatuh Air h", p.head, "m", 5, 60, 1, "SIMS.m3_s1.setP('head',this.value,true)") +
+                      sliderHTML("Debit Air Q", p.debit, "m³/s", 0.5, 10.0, 0.5, "SIMS.m3_s1.setP('debit',this.value)") +
+                      sliderHTML("Efisiensi Turbin η", p.eff, "%", 50, 95, 1, "SIMS.m3_s1.setP('eff',this.value)");
+          } else if (p.plant === "pltb") {
+            sliders = sliderHTML("Kecepatan Angin v", p.wind, "m/s", 3, 20, 0.5, "SIMS.m3_s1.setP('wind',this.value)") +
+                      sliderHTML("Panjang Bilah R", p.radius, "m", 15, 50, 2, "SIMS.m3_s1.setP('radius',this.value,true)") +
+                      sliderHTML("Sudut Pitch Bilah", p.pitch, "°", 0, 30, 1, "SIMS.m3_s1.setP('pitch',this.value,true)");
+          } else if (p.plant === "plts") {
+            sliders = sliderHTML("Radiasi Matahari", p.irrad, "W/m²", 200, 1000, 25, "SIMS.m3_s1.setP('irrad',this.value)") +
+                      sliderHTML("Kemiringan Panel", p.tilt, "°", 0, 60, 2, "SIMS.m3_s1.setP('tilt',this.value,true)") +
+                      sliderHTML("Tutupan Awan", p.cloud, "%", 0, 85, 5, "SIMS.m3_s1.setP('cloud',this.value,true)");
+          } else if (p.plant === "pltp") {
+            sliders = sliderHTML("Suhu Reservoir", p.tempRes, "°C", 180, 320, 5, "SIMS.m3_s1.setP('tempRes',this.value)") +
+                      sliderHTML("Laju Aliran Uap", p.steamFlow, "kg/s", 20, 120, 5, "SIMS.m3_s1.setP('steamFlow',this.value)") +
+                      sliderHTML("Tekanan Separator", p.pressSep, "bar", 5, 20, 1, "SIMS.m3_s1.setP('pressSep',this.value)");
+          } else {
+            sliders = sliderHTML("Tinggi Gelombang", p.waveH, "m", 0.5, 4.0, 0.2, "SIMS.m3_s1.setP('waveH',this.value)") +
+                      sliderHTML("Periode Gelombang", p.period, "s", 4, 12, 0.5, "SIMS.m3_s1.setP('period',this.value)") +
+                      sliderHTML("Rentang Pasang Surut", p.tide, "m", 0.5, 3.5, 0.2, "SIMS.m3_s1.setP('tide',this.value)");
+          }
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">5 Pembangkit Cutaway Tersambung</div>
+              <div class="mode-grid two-col">
+                <button class="mode-btn ${p.plant==='plta'?'active':''}" onclick="SIMS.m3_s1.setPlant('plta')">PLTA / Mikrohidro</button>
+                <button class="mode-btn ${p.plant==='pltb'?'active':''}" onclick="SIMS.m3_s1.setPlant('pltb')">PLTB (Bayu)</button>
+                <button class="mode-btn ${p.plant==='plts'?'active':''}" onclick="SIMS.m3_s1.setPlant('plts')">PLTS (Surya)</button>
+                <button class="mode-btn ${p.plant==='pltp'?'active':''}" onclick="SIMS.m3_s1.setPlant('pltp')">PLTP (Geotermal)</button>
+              </div>
+              <button class="mode-btn ${p.plant==='wave'?'active':''}" onclick="SIMS.m3_s1.setPlant('wave')">Gelombang &amp; Pasang Surut (OWC)</button>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Parameter Operasional</div>
+              ${sliders}
+            </div>
+          `;
+        },
+        setPlant(pl) { APP.params.plant = pl; this.buildPlant(); },
+        setP(k, v, reb = false) { APP.params[k] = parseFloat(v); if (reb) this.buildPlant(); else { this.renderControls(); this.updateConcept(); } },
+        update(dt) {
+          if (APP.playing) APP.time += dt;
+          const mw = this.calcPowerMW();
+          const spd = Math.min(4.5, 0.3 + mw * 0.7) * (APP.playing ? 1 : 0);
+          this.anim.rotors.forEach(r => { r.mesh.rotation[r.axis] += dt * spd * r.mult * 2.2; });
+          if (this.anim.houseWin) this.anim.houseWin.material.emissiveIntensity = Math.min(1.5, 0.15 + mw * 0.45);
+          const t = APP.time;
+          if (APP.params.plant === "plta") {
+            this.anim.particles.forEach((o, i) => {
+              const pr = (t * (0.4 + APP.params.debit * 0.12) + i / 8) % 1;
+              o.mesh.position.lerpVectors(o.p1, o.p2, pr);
+            });
+          } else if (APP.params.plant === "pltb") {
+            this.anim.particles.forEach((w, i) => {
+              const pr = (t * (0.4 + APP.params.wind * 0.08) + i / 6) % 1;
+              w.position.x = -4.2 + pr * 6.5;
+            });
+          } else if (APP.params.plant === "plts") {
+            this.anim.particles.forEach((ph, i) => {
+              const pr = (t * 0.9 + i / 6) % 1;
+              ph.position.set(-2.8 + pr * 1.1, 4.1 - pr * 2.8, -1.5 + pr * 1.5);
+            });
+          } else if (APP.params.plant === "pltp") {
+            this.anim.particles.forEach((st, i) => {
+              const pr = (t * 0.7 + i / 6) % 1;
+              st.position.set(1.2 + Math.sin(t + i) * 0.15, 2.1 + pr * 1.5, 0);
+            });
+          } else if (APP.params.plant === "wave" && this.anim.oceanGeo) {
+            const pos = this.anim.oceanGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+              pos.setZ(i, Math.sin(pos.getX(i) * 1.4 + t * (16 / APP.params.period)) * (APP.params.waveH * 0.13));
+            }
+            pos.needsUpdate = true;
+          }
+          document.getElementById("live-badge").innerHTML = `Daya Output: ${mw >= 1 ? mw.toFixed(2) + " MW" : (mw * 1000).toFixed(1) + " kW"}<br>Rumah Terlistriki: ~${Math.round(mw * 850)} rumah`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const mw = this.calcPowerMW();
+          const info = {
+            plta: { eq: "P = η · ρ · g · Q · h", chain: "Potensial Air → Pipa Pesat → Turbin → Generator → Trafo → Rumah", ctx: "Di Indonesia, PLTMH Desa Plaosan Probolinggo memanfaatkan aliran sungai lokal menghasilkan ~7 kW untuk menerangi warga." },
+            pltb: { eq: "P = ½ · ρ · π · R² · v³ · C_p", chain: "Kinetik Angin → Bilah Airfoil → Gearbox → Generator → Gardu → Rumah", ctx: "PLTB Sidrap di Sulawesi Selatan menjadi pembangkit tenaga angin komersial pertama di Indonesia." },
+            plts: { eq: "P = I · A · η · cos(Δθ)", chain: "Foton Surya → Eksitasi Elektron Silikon N-P (DC) → Inverter (AC) → Baterai & Rumah", ctx: "Letak Indonesia di khatulistiwa memberi potensi radiasi surya melimpah sepanjang tahun." },
+            pltp: { eq: "Siklus Tertutup: Sumur Produksi → Separator → Turbin → Kondensor → Sumur Injeksi", chain: "Panas Magma → Uap Reservoir → Turbin Uap → Generator → Injeksi Kondensat", ctx: "Indonesia memiliki potensi panas bumi >17.000 MW sepanjang Ring of Fire (contoh: PLTP Dieng)." },
+            wave: { eq: "P_ombak ∝ H² · T", chain: "Ombak Naik-Turun → Kompresi Udara OWC → Turbin Wells → Generator → Pesisir", ctx: "Sebagai negara maritim, selat dan pantai selatan Indonesia menyimpan potensi besar energi laut." }
+          }[p.plant];
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Pembangkit Energi Terbarukan</span><div class="concept-title">${p.plant.toUpperCase()} — Mekanisme Cutaway Utuh</div></div>
+            <div class="formula-box">
+              <div class="formula-row">${info.eq}</div>
+              <div class="formula-sub">Alur: ${info.chain}</div>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">Daya Output</span><span class="m-val">${mw >= 1 ? mw.toFixed(2) + " MW" : (mw * 1000).toFixed(0) + " kW"}</span></div>
+              <div class="metric-pill"><span class="m-lbl">CO₂ Dihemat/Thn</span><span class="m-val">${(mw * 3800).toFixed(0)} ton</span></div>
+            </div>
+            <div class="concept-card tint-green"><h3>🌍 Potensi di Indonesia</h3><p>${info.ctx}</p></div>
+          `;
+        }
+      },
+
+      /* ---------------- M3.2: EFEK RUMAH KACA, EMISI GRK, OZON & PEMANASAN GLOBAL ---------------- */
+      m3_s2: {
+        init() {
+          APP.params = { co2: 419, cfc: 45, mitig: 35, focus: "erk", preset: "now" };
+          document.getElementById("canvas-stage").style.background = "linear-gradient(180deg, #3D5E82 0%, #7BA7CC 100%)";
+          setCameraDefault([0, 3.1, 8.8], [0, 0.25, 0]);
+
+          const earth = new THREE.Mesh(new THREE.SphereGeometry(2.1, 42, 42), new THREE.MeshStandardMaterial({ map: TEX.earth, roughness: 0.55 }));
+          activeGroup.add(earth);
+          const clouds = new THREE.Mesh(new THREE.SphereGeometry(2.16, 36, 36), new THREE.MeshStandardMaterial({ map: TEX.clouds, transparent: true, opacity: 0.78 }));
+          activeGroup.add(clouds);
+
+          const iceN = new THREE.Mesh(new THREE.SphereGeometry(2.13, 28, 16, 0, Math.PI * 2, 0, 0.55), new THREE.MeshStandardMaterial({ color: 0xF4FBFF, roughness: 0.3 }));
+          const iceS = iceN.clone(); iceS.rotation.x = Math.PI;
+          activeGroup.add(iceN, iceS);
+
+          // Selubung Troposfer GRK
+          const atmo = new THREE.Mesh(new THREE.SphereGeometry(2.55, 36, 36), new THREE.MeshBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.16, side: THREE.BackSide }));
+          activeGroup.add(atmo);
+
+          // Cangkang Lapisan Ozon Stratosfer (O3) biru-ungu transparan
+          const ozone = new THREE.Mesh(new THREE.SphereGeometry(2.92, 36, 36), new THREE.MeshBasicMaterial({ color: 0x7C4DFF, transparent: true, opacity: 0.22, side: THREE.DoubleSide, wireframe: false }));
+          activeGroup.add(ozone);
+
+          // Indikator Hutan/Mitigasi di permukaan Bumi
+          const forestRing = new THREE.Mesh(new THREE.TorusGeometry(2.14, 0.06, 8, 36), new THREE.MeshStandardMaterial({ color: 0x2B7A62, emissive: 0x1B5E20, emissiveIntensity: 0.3 }));
+          forestRing.rotation.x = Math.PI / 2;
+          activeGroup.add(forestRing);
+
+          const sun = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), new THREE.MeshBasicMaterial({ color: 0xFFD15C }));
+          sun.position.set(-4.6, 2.7, -1.5);
+          activeGroup.add(sun);
+
+          const sunRays = [], irRays = [], uvRays = [];
+          for (let i = 0; i < 4; i++) {
+            const sr = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFFE066 }));
+            activeGroup.add(sr); sunRays.push(sr);
+            const ir = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFF5252 }));
+            activeGroup.add(ir); irRays.push(ir);
+            const uv = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshBasicMaterial({ color: 0xC084FC }));
+            activeGroup.add(uv); uvRays.push(uv);
+          }
+
+          this.objs = { earth, clouds, iceN, iceS, atmo, ozone, forestRing, sunRays, irRays, uvRays };
+          APP.labels3D = [
+            { text: "Es Kutub (Efek Albedo)", getPos: () => new THREE.Vector3(0, 2.2, 0) },
+            { text: "Lapisan Ozon Stratosfer (O₃)", getPos: () => new THREE.Vector3(2.85, 1.0, 0) },
+            { text: "Radiasi Surya & UV-B", getPos: () => new THREE.Vector3(-3.3, 2.0, -0.5) },
+            { text: "Inframerah Terperangkap (GRK)", getPos: () => new THREE.Vector3(1.6, -1.8, 0.8) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Preset Skenario CO₂</div>
+              <div class="mode-grid three-col">
+                <button class="mode-btn center ${p.preset==='pre'?'active':''}" onclick="SIMS.m3_s2.setPreset('pre',280,10,60)">Pra-Industri</button>
+                <button class="mode-btn center ${p.preset==='now'?'active':''}" onclick="SIMS.m3_s2.setPreset('now',419,45,35)">Saat Ini</button>
+                <button class="mode-btn center ${p.preset==='high'?'active':''}" onclick="SIMS.m3_s2.setPreset('high',550,90,10)">Ekstrem</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Konsentrasi CO₂", p.co2, "ppm", 280, 600, 2, "SIMS.m3_s2.setV('co2',this.value)")}
+              ${sliderHTML("Emisi CFC / Freon", p.cfc, "%", 0, 100, 5, "SIMS.m3_s2.setV('cfc',this.value)")}
+              ${sliderHTML("Tingkat Mitigasi", p.mitig, "%", 0, 100, 5, "SIMS.m3_s2.setV('mitig',this.value)")}
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Fokus Pembahasan Panel Kanan</div>
+              <div class="mode-grid">
+                <button class="mode-btn ${p.focus==='erk'?'active':''}" onclick="SIMS.m3_s2.setFocus('erk')">1. Efek Rumah Kaca Normal vs Berlebihan</button>
+                <button class="mode-btn ${p.focus==='emisi'?'active':''}" onclick="SIMS.m3_s2.setFocus('emisi')">2. Emisi GRK &amp; Aktivitas Manusia</button>
+                <button class="mode-btn ${p.focus==='ozon'?'active':''}" onclick="SIMS.m3_s2.setFocus('ozon')">3. Penipisan Lapisan Ozon (CFC &amp; HFC)</button>
+                <button class="mode-btn ${p.focus==='mitig'?'active':''}" onclick="SIMS.m3_s2.setFocus('mitig')">4. Mitigasi, Adaptasi &amp; Kerja Sama Global</button>
+              </div>
+            </div>
+          `;
+        },
+        setPreset(pr, c, cfc, mit) {
+          APP.params.preset = pr; APP.params.co2 = c; APP.params.cfc = cfc; APP.params.mitig = mit;
+          this.renderControls(); this.updateConcept();
+        },
+        setV(k, v) { APP.params[k] = parseFloat(v); APP.params.preset = "custom"; this.renderControls(); this.updateConcept(); },
+        setFocus(f) { APP.params.focus = f; this.renderControls(); this.updateConcept(); },
+        update(dt) {
+          const p = APP.params;
+          if (APP.playing) APP.time += dt;
+          const t = APP.time;
+          const stress = Math.max(0, Math.min(1, ((p.co2 - 280) / 320) * (1 - p.mitig / 180)));
+          const cfcFrac = p.cfc / 100;
+          const { earth, clouds, iceN, iceS, atmo, ozone, forestRing, sunRays, irRays, uvRays } = this.objs;
+
+          earth.rotation.y += dt * 0.15;
+          clouds.rotation.y += dt * 0.21;
+          const iceScale = Math.max(0.32, 1.0 - stress * 0.65);
+          iceN.scale.set(iceScale, 1, iceScale);
+          iceS.scale.set(iceScale, 1, iceScale);
+
+          atmo.material.opacity = 0.06 + stress * 0.28;
+          ozone.material.opacity = Math.max(0.03, 0.28 - cfcFrac * 0.24);
+          forestRing.scale.setScalar(0.95 + (p.mitig / 100) * 0.08);
+          forestRing.material.opacity = 0.2 + (p.mitig / 100) * 0.8;
+
+          sunRays.forEach((sr, i) => {
+            const pr = (t * 0.7 + i / 4) % 1;
+            sr.position.set(-4.3 + pr * 2.8, 2.5 - pr * 1.6, -1.2 + pr * 1.2);
+          });
+          irRays.forEach((ir, i) => {
+            const pr = (t * 0.65 + i / 4) % 1;
+            const bounce = pr < 0.5 ? pr * 2 : (stress > 0.25 ? (1 - pr) * 2 : pr * 2);
+            const ang = -0.6 + i * 0.4;
+            ir.position.set(Math.cos(ang) * (2.1 + bounce * 0.65), Math.sin(ang) * (2.1 + bounce * 0.65), 0.5);
+          });
+          uvRays.forEach((uv, i) => {
+            const pr = (t * 0.85 + i / 4) % 1;
+            // Jika CFC rendah, UV-B memantul di lapisan ozon (r=2.92); jika CFC tinggi, UV-B menembus ke Bumi
+            const pen = cfcFrac > 0.45 ? pr : (pr < 0.5 ? pr : 1 - pr);
+            uv.position.set(-3.8 + pen * 2.6, 3.2 - pen * 1.8, 0.9 - pen * 0.5);
+          });
+
+          const anom = stress * 2.8;
+          document.getElementById("live-badge").innerHTML =
+            `CO₂: ${p.co2} ppm | Anomali: +${anom.toFixed(2)}°C<br>Ozon O₃: ${Math.round(100 - p.cfc * 0.75)}% | UV-B Lolos: ${p.cfc}%`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const stress = Math.max(0, Math.min(1, ((p.co2 - 280) / 320) * (1 - p.mitig / 180)));
+          const temp = 14.8 + stress * 2.8;
+          let detailHtml = "";
+
+          if (p.focus === "erk") {
+            detailHtml = `
+              <div class="concept-card tint-amber">
+                <h3>Efek Rumah Kaca Normal vs Berlebihan</h3>
+                <p>Secara alami, Efek Rumah Kaca menjaga suhu rata-rata Bumi di <strong>~15°C</strong> agar layak huni. Namun, lonjakan emisi sejak 1880 telah menaikkan suhu global >1°C (target Perjanjian Paris <strong>&lt;1,5°C</strong>).</p>
+                <p>Pencairan es kutub menurunkan <strong>Efek Albedo</strong> (es putih memantulkan panas matahari; saat es menyusut, lautan gelap menyerap lebih banyak panas). Muka air laut naik ~3,3 mm/tahun, mengancam gletser Jayawijaya &amp; memperparah banjir rob pesisir.</p>
+              </div>
+              <div class="concept-card">
+                <h3>Kontribusi Gas Rumah Kaca &amp; Kurva Keeling</h3>
+                <table class="data-table">
+                  <tr><th>Gas Rumah Kaca</th><th>Kontribusi</th><th>Catatan</th></tr>
+                  <tr><td>CO₂ (Karbon Dioksida)</td><td>61%</td><td>315 ppm (1960) → 418,82 ppm (2023)</td></tr>
+                  <tr><td>CH₄ (Metana)</td><td>15%</td><td>TPA anaerob &amp; peternakan</td></tr>
+                  <tr><td>CFC / HFC</td><td>12%</td><td>Pendingin &amp; aerosol</td></tr>
+                  <tr><td>O₃ &amp; Gas Lain / N₂O</td><td>8% / 4%</td><td>Pupuk &amp; reaksi atmosfer</td></tr>
+                </table>
+              </div>
+            `;
+          } else if (p.focus === "emisi") {
+            detailHtml = `
+              <div class="concept-card tint-coral">
+                <h3>Aktivitas Manusia Penghasil Emisi GRK</h3>
+                <ul>
+                  <li><strong>Kendaraan &amp; Bahan Bakar Fosil:</strong> Pembakaran sempurna melepas CO₂, sedangkan tak sempurna menghasilkan CO &amp; HC beracun serta NOₓ. <em>Katalitik konverter</em> mengubah gas beracun (CO, NOₓ) menjadi N₂, O₂, dan CO₂—artinya emisi CO₂ tetap terjadi.</li>
+                  <li><strong>Produksi &amp; Limbah Plastik PET:</strong> Proses ekstraksi/cracking padat karbon, dan biodegradasi limbah plastik turut melepas CO₂.</li>
+                  <li><strong>Sampah Organik di TPA:</strong> Penguraian <em>aerob</em> melepas CO₂, sedangkan penimbunan tertutup <em>anaerob</em> menghasilkan gas metana (<strong>CH₄</strong>).</li>
+                  <li><strong>Alih Fungsi Lahan &amp; Pembakaran Hutan:</strong> Melepas cadangan karbon sekaligus mengurangi penyerap CO₂ alami.</li>
+                </ul>
+              </div>
+            `;
+          } else if (p.focus === "ozon") {
+            detailHtml = `
+              <div class="concept-card tint-blue">
+                <h3>Penipisan Lapisan Ozon Stratosfer (15–30 km)</h3>
+                <p>Lapisan ozon (<strong>O₃</strong>) menyaring radiasi <strong>UV-B</strong> berbahaya. Senyawa <strong>CFC/Freon</strong> (CCl₃F, CCl₂F₂) diurai sinar UV melepas radikal klorin (Cl•) yang memecah ozon secara berantai.</p>
+              </div>
+              <div class="formula-box">
+                <div class="formula-row">Cl• + O₃ → ClO + O₂</div>
+                <div class="formula-row">ClO + O → Cl• + O₂</div>
+                <div class="formula-sub">Dampak UV-B berlebih: kanker kulit, katarak, gangguan imun, dan kerusakan fitoplankton laut.</div>
+              </div>
+              <div class="concept-card tint-green">
+                <h3>Protokol Montreal (1987) &amp; Amandemen Kigali (2019)</h3>
+                <p>Protokol Montreal berhasil membatasi CFC sehingga lapisan ozon mulai pulih. Pengganti CFC yakni <strong>HFC</strong> tidak merusak ozon tetapi memicu pemanasan global kuat, sehingga dibatasi melalui <strong>Amandemen Kigali (2019)</strong>.</p>
+              </div>
+            `;
+          } else {
+            detailHtml = `
+              <div class="concept-card tint-green">
+                <h3>Mitigasi, Adaptasi &amp; Kerja Sama Global</h3>
+                <ul>
+                  <li><strong>Restorasi Hutan Polikultur:</strong> Menanam beragam jenis pohon menyerap CO₂ jauh lebih efektif dan tahan hama dibanding monokultur.</li>
+                  <li><strong>Pengolahan Limbah Plastik:</strong> Pemanfaatan kembali menjadi energi hijau, <em>ecobrick</em>, dan campuran bahan bangunan.</li>
+                  <li><strong>Adaptasi Pertanian:</strong> Pengembangan varietas tahan kering dan pengaturan pola tanam menghadapi perubahan musim.</li>
+                  <li><strong>Kerja Sama Global:</strong> Perjanjian Paris, UNFCCC, dan laporan ilmiah IPCC menyatukan komitmen dunia menekan emisi.</li>
+                </ul>
+              </div>
+            `;
+          }
+
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Atmosfer, Ozon &amp; Iklim</span><div class="concept-title">Efek Rumah Kaca, Emisi GRK, Ozon &amp; Mitigasi</div></div>
+            <div class="metrics-grid">
+              <div class="metric-pill"><span class="m-lbl">Suhu Rata-rata</span><span class="m-val">${temp.toFixed(1)}°C</span></div>
+              <div class="metric-pill"><span class="m-lbl">Ketebalan Ozon</span><span class="m-val">${Math.round(100 - p.cfc * 0.75)}%</span></div>
+            </div>
+            ${detailHtml}
+          `;
+        }
+      },
+
+      /* ---------------- M3.3: CUACA EKSTREM (ENSO: LAUT BIRU JERNIH + HEMBUSAN UDARA PANAS/DINGIN) ---------------- */
+      m3_s3: {
+        init() {
+          APP.params = { phase: "elnino", sst: 1.8, windStr: 40, showThermo: true, showAir: true };
+          setCameraDefault([0, 4.4, 9.4], [0, 1.3, 0]);
+          createStudioFloor(0, 26);
+
+          // Permukaan laut biru jernih (TIDAK PERNAH COKELAT!)
+          const seaGeo = new THREE.PlaneGeometry(7.2, 3.2, 30, 12);
+          const seaMat = new THREE.MeshStandardMaterial({ map: TEX.ocean, color: 0x29B6F6, roughness: 0.2, metalness: 0.08, side: THREE.DoubleSide });
+          const sea = new THREE.Mesh(seaGeo, seaMat);
+          sea.rotation.x = -Math.PI / 2; sea.position.set(0, 1.48, 0);
+          activeGroup.add(sea);
+
+          // Penampang depan transparan: Air Hangat (Biru Pirus) & Air Dalam Dingin (Biru Samudra Tua)
+          const warmWater = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.72, 3.2), new THREE.MeshPhysicalMaterial({ color: 0x00ACC1, transparent: true, opacity: 0.45 }));
+          warmWater.position.set(0, 1.12, 0);
+          activeGroup.add(warmWater);
+
+          const coldWater = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.76, 3.2), new THREE.MeshPhysicalMaterial({ color: 0x0D47A1, transparent: true, opacity: 0.65 }));
+          coldWater.position.set(0, 0.38, 0);
+          addColorBorderline(coldWater, 0x0A2E6E);
+          activeGroup.add(coldWater);
+
+          const thermocline = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.09, 0.14), new THREE.MeshBasicMaterial({ color: 0xFFD54F }));
+          thermocline.position.set(0, 0.85, 1.62);
+          activeGroup.add(thermocline);
+
+          // Daratan Indonesia (kiri) & Amerika Selatan (kanan)
+          const indo = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.85, 3.2), new THREE.MeshStandardMaterial({ color: 0x3B8A52, roughness: 0.85 }));
+          indo.position.set(-4.5, 0.92, 0);
+          addColorBorderline(indo, 0x1A4D2C);
+          activeGroup.add(indo);
+
+          const andes = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 3.2), new THREE.MeshStandardMaterial({ color: 0x9C8058, roughness: 0.85 }));
+          andes.position.set(4.5, 1.1, 0);
+          addColorBorderline(andes, 0x5C4424);
+          activeGroup.add(andes);
+
+          // Awan Kumulonimbus 3D
+          const cloudGrp = new THREE.Group();
+          [[-0.65, 0, 0, 0.72], [0, 0.28, 0, 0.92], [0.65, 0, 0, 0.7]].forEach(([cx, cy, cz, r]) => {
+            const c = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: 0xDCE6F0, roughness: 0.9 }));
+            c.position.set(cx, cy, cz);
+            cloudGrp.add(c);
+          });
+          cloudGrp.position.set(0.8, 3.5, 0);
+          activeGroup.add(cloudGrp);
+
+          const rain = [];
+          for (let i = 0; i < 10; i++) {
+            const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 6), new THREE.MeshBasicMaterial({ color: 0x38BDF8 }));
+            activeGroup.add(r); rain.push(r);
+          }
+
+          // Sistem Hembusan Udara Panas (oranye-emas) & Dingin (sian-biru es)
+          const airGroup = new THREE.Group();
+          const airStreams = [];
+          for (let i = 0; i < 14; i++) {
+            const s = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.055, 0.055, 0.85, 8),
+              new THREE.MeshBasicMaterial({ color: 0xFF7043, transparent: true, opacity: 0.85 })
+            );
+            s.rotation.z = Math.PI / 2;
+            airGroup.add(s);
+            airStreams.push({ mesh: s, lane: (i % 5) - 2, offset: i / 14 });
+          }
+          activeGroup.add(airGroup);
+
+          this.objs = { seaGeo, seaMat, thermocline, indo, cloudGrp, rain, airGroup, airStreams };
+          APP.labels3D = [
+            { text: "Indonesia / Pasifik Barat", getPos: () => new THREE.Vector3(-4.5, 2.15, 0) },
+            { text: "Amerika Selatan / Pasifik Timur", getPos: () => new THREE.Vector3(4.5, 2.45, 0) },
+            { text: "Awan Konveksi & Hujan", getPos: () => cloudGrp.position.clone().add(new THREE.Vector3(0, 1.15, 0)) },
+            { text: "Garis Termoklin (Hangat / Dingin)", getPos: () => new THREE.Vector3(0, 0.9, 1.72) }
+          ];
+          this.renderControls();
+          this.updateConcept();
+        },
+        renderControls() {
+          const p = APP.params;
+          document.getElementById("left-controls").innerHTML = `
+            <div class="ctrl-group">
+              <div class="ctrl-label">Pilih Fase ENSO</div>
+              <div class="mode-grid">
+                <button class="mode-btn ${p.phase==='elnino'?'active':''}" onclick="SIMS.m3_s3.setPhase('elnino',2.0,35)">🔥 El Niño (Udara Panas &amp; Kering di RI)</button>
+                <button class="mode-btn ${p.phase==='neutral'?'active':''}" onclick="SIMS.m3_s3.setPhase('neutral',0.0,100)">⚖ Kondisi Netral (Seimbang)</button>
+                <button class="mode-btn ${p.phase==='lanina'?'active':''}" onclick="SIMS.m3_s3.setPhase('lanina',-1.8,175)">❄ La Niña (Udara Dingin/Lembap &amp; Hujan)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              ${sliderHTML("Anomali SST Pasifik Timur", p.sst, "°C", -2.5, 2.5, 0.1, "SIMS.m3_s3.setSST(this.value)")}
+              ${sliderHTML("Kekuatan Angin Pasat", p.windStr, "%", 10, 200, 10, "SIMS.m3_s3.setW(this.value)")}
+            </div>
+            <div class="ctrl-group">
+              <label class="toggle-row"><span>Tampilkan Garis Termoklin</span><input type="checkbox" ${p.showThermo?'checked':''} onchange="SIMS.m3_s3.setToggle('showThermo',this.checked)" /></label>
+              <label class="toggle-row"><span>Tampilkan Hembusan Udara</span><input type="checkbox" ${p.showAir?'checked':''} onchange="SIMS.m3_s3.setToggle('showAir',this.checked)" /></label>
+            </div>
+          `;
+        },
+        setPhase(ph, sst, w) { APP.params.phase = ph; APP.params.sst = sst; APP.params.windStr = w; this.renderControls(); this.updateConcept(); },
+        setSST(v) {
+          APP.params.sst = parseFloat(v);
+          APP.params.phase = APP.params.sst >= 0.5 ? "elnino" : APP.params.sst <= -0.5 ? "lanina" : "neutral";
+          this.renderControls(); this.updateConcept();
+        },
+        setW(v) { APP.params.windStr = parseFloat(v); this.renderControls(); },
+        setToggle(k, v) { APP.params[k] = v; },
+        update(dt) {
+          if (!this.objs) return;
+          const p = APP.params;
+          if (APP.playing) APP.time += dt;
+          const t = APP.time;
+          const { seaGeo, seaMat, thermocline, indo, cloudGrp, rain, airGroup, airStreams } = this.objs;
+
+          const pos = seaGeo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            pos.setZ(i, Math.sin(pos.getX(i) * 1.45 + t * 2.4) * 0.09);
+          }
+          pos.needsUpdate = true;
+
+          // Laut SELALU biru jernih (biru pirus cerah saat hangat, biru samudra sejuk saat dingin)
+          if (p.sst >= 0.5) seaMat.color.setHex(0x29B6F6);
+          else if (p.sst <= -0.5) seaMat.color.setHex(0x1565C0);
+          else seaMat.color.setHex(0x1E88E5);
+
+          thermocline.visible = p.showThermo;
+          thermocline.rotation.z = -0.14 + (p.sst / 2.5) * 0.14;
+
+          cloudGrp.position.x += ((-2.3 + p.sst * 1.85) - cloudGrp.position.x) * Math.min(1, dt * 4);
+          indo.material.color.setHex(p.sst >= 0.5 ? 0xA88D56 : 0x3B8A52);
+
+          rain.forEach((r, i) => {
+            const pr = (t * 1.5 + i / 10) % 1;
+            r.position.set(cloudGrp.position.x + (i - 4.5) * 0.22, 3.1 - pr * 1.7, (i % 2 - 0.5) * 0.55);
+          });
+
+          // Animasi Hembusan Udara Panas (El Nino: oranye-emas ke barat/kering) vs Dingin/Lembap (La Nina: sian-biru es kuat ke barat)
+          airGroup.visible = p.showAir;
+          const isHot = p.sst >= 0.5;
+          const isCold = p.sst <= -0.5;
+          const airColor = isHot ? 0xFF7043 : isCold ? 0x26C6DA : 0x80DEEA;
+          const speed = (0.35 + (p.windStr / 200) * 0.95);
+          airStreams.forEach((st) => {
+            st.mesh.material.color.setHex(airColor);
+            const pr = (t * speed + st.offset) % 1;
+            // Saat El Nino angin barat/panas berhembus dari kiri ke tengah; saat La Nina/Netral angin pasat timur ke barat
+            const x = isHot ? (-4.8 + pr * 8.6) : (4.2 - pr * 8.8);
+            const y = 2.05 + (st.lane * 0.22) + Math.sin(t * 4 + st.offset * 12) * 0.08;
+            st.mesh.position.set(x, y, st.lane * 0.42);
+          });
+
+          const airTag = isHot ? "🔥 Udara Panas & Kering" : isCold ? "❄ Udara Dingin & Lembap" : "⚖ Angin Pasat Normal";
+          document.getElementById("live-badge").innerHTML = `Fase: ${p.phase.toUpperCase()} (SST ${p.sst >= 0 ? "+" : ""}${p.sst.toFixed(1)}°C)<br>${airTag}`;
+        },
+        updateConcept() {
+          const p = APP.params;
+          const desc = {
+            elnino: "Saat <strong>El Niño</strong>, angin pasat melemah sehingga massa air hangat bergeser ke Pasifik Tengah–Timur. <strong>Hembusan udara panas &amp; kering</strong> (oranye-emas) mendominasi Indonesia, memicu kemarau panjang, kekeringan, gagal panen, risiko ISPA &amp; karhutla lahan gambut.",
+            neutral: "Saat <strong>Netral</strong>, angin pasat timur-ke-barat bertiup stabil mendorong air hangat ke perairan Indonesia dan menjaga curah hujan tropis seimbang.",
+            lanina: "Saat <strong>La Niña</strong>, angin pasat timur menguat drastis membawa <strong>hembusan udara dingin &amp; lembap</strong> (sian-biru es) serta menumpuk air hangat di Indonesia. Awan kumulonimbus tebal memicu hujan ekstrem, banjir, tanah longsor, dan ledakan hama pertanian."
+          }[p.phase];
+          document.getElementById("right-concept").innerHTML = `
+            <div><span class="concept-badge">Dinamika Laut–Atmosfer</span><div class="concept-title">Cuaca Ekstrem (ENSO) &amp; Hembusan Udara</div></div>
+            <div class="concept-card tint-blue"><p>${desc}</p></div>
+            <div class="concept-card tint-amber">
+              <h3>Warna Laut &amp; Garis Termoklin</h3>
+              <p>Air permukaan hangat divisualisasikan <strong>biru pirus cerah</strong> sedangkan air dalam dingin (<em>upwelling</em>) <strong>biru samudra tua</strong>. Garis kuning adalah <em>termoklin</em> yang kemiringannya berubah mengikuti kekuatan angin pasat.</p>
+            </div>
+            <div class="concept-card tint-green">
+              <h3>Dampak Suhu Laut pada Biota</h3>
+              <p>Pemanasan suhu laut memicu <strong>pemutihan terumbu karang</strong> (<em>coral bleaching</em>), menurunkan reproduksi udang krill, serta mengubah rasio jenis kelamin tukik penyu hijau.</p>
+            </div>
+          `;
+        }
+      }
+    };
+
+    /* =========================================================================
+       5. NAVIGASI, KONTROL UI & ANIMATION LOOP
+       ========================================================================= */
+    function selectModule(modNum) {
+      APP.mod = modNum;
+      const m = MODULES[modNum];
+      document.documentElement.style.setProperty("--accent", m.accent);
+      document.documentElement.style.setProperty("--accent-soft", m.accentSoft);
+      document.getElementById("canvas-stage").style.background = m.bgGradient;
+      document.getElementById("brand-badge").style.background = `linear-gradient(135deg, ${m.accent}, #D99B26)`;
+
+      document.querySelectorAll(".mod-tab").forEach((el) => {
+        el.classList.toggle("active", parseInt(el.dataset.mod) === modNum);
+      });
+
+      document.getElementById("submodule-bar").innerHTML = m.submodules.map((s, idx) => `
+        <button class="sub-pill ${idx === 0 ? "active" : ""}" data-sub="${s.id}" onclick="selectSubmodule('${s.id}')">${s.title}</button>
+      `).join("");
+
+      selectSubmodule(m.submodules[0].id);
+    }
+
+    function selectSubmodule(subId) {
+      APP.sub = subId;
+      APP.playing = true;
+      document.getElementById("canvas-stage").style.background = MODULES[APP.mod].bgGradient;
+      document.querySelectorAll(".sub-pill").forEach((el) => {
+        el.classList.toggle("active", el.dataset.sub === subId);
+      });
+
+      const facts = SUB_FACTS[subId] || [];
+      document.getElementById("info-strip").innerHTML = facts.map((f) => `
+        <div class="fact-pill"><strong>${f.k}:</strong> ${f.v}</div>
+      `).join("");
+
+      clearActiveScene();
+      activeSim = SIMS[subId];
+      if (activeSim && activeSim.init) activeSim.init();
+      updatePlayBadge();
+    }
+
+    function togglePlay() {
+      APP.playing = !APP.playing;
+      updatePlayBadge();
+      if (activeSim && activeSim.renderControls) activeSim.renderControls();
+    }
+
+    function updatePlayBadge() {
+      const tag = document.getElementById("sim-status-tag");
+      tag.textContent = APP.playing ? "● Aktif" : "⏸ Jeda";
+      tag.style.color = APP.playing ? "var(--emerald)" : "var(--amber)";
+    }
+
+    function resetCurrentSim() { selectSubmodule(APP.sub); }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      if (activeSim && activeSim.update) activeSim.update(dt);
+      controls.update();
+      renderer.render(scene, camera);
+      update3DLabels();
+    }
+
+    window.onload = function () {
+      initThreeEngine();
+      selectModule(1);
+      animate();
+    };
+  </script>
+</body>
+</html>
